@@ -113,3 +113,20 @@ func TestRobotsCheckStatuses(t *testing.T) {
 		})
 	}
 }
+
+func TestRobotsCheckEvidence(t *testing.T) {
+	answer, _ := RobotsCheck(Fetched{Status: 200, Body: []byte("User-agent: *\nDisallow: /\nUser-agent: Googlebot\nAllow: /\nUser-agent: PerplexityBot\nDisallow: /\n")}, "/")
+	if answer.Evidence[0] != "allowed to fetch /: Googlebot" {
+		t.Errorf("allowed line: %q", answer.Evidence[0])
+	}
+	want := map[string]bool{"blocked PerplexityBot (Perplexity) by its own group": true, "blocked Bingbot (Bing, feeds Copilot) by the * group": true}
+	found := 0
+	for _, e := range answer.Evidence {
+		if want[e] {
+			found++
+		}
+	}
+	if found != len(want) {
+		t.Errorf("evidence %v", answer.Evidence)
+	}
+}

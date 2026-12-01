@@ -59,19 +59,25 @@ func RobotsCheck(res Fetched, path string) (answer, training Result) {
 }
 
 func crawlerCheck(id CheckID, robots Robots, crawlers []Crawler, path string, allBlocked Status) Result {
-	var blocked, evidence []string
+	var allowed, blocked []string
 	for _, c := range crawlers {
-		allowed, named := robots.Allowed(c.Token, path)
-		via := "via *"
+		ok, named := robots.Allowed(c.Token, path)
+		if ok {
+			allowed = append(allowed, c.Token)
+			continue
+		}
+		via := "by the * group"
 		if named {
-			via = "named group"
+			via = "by its own group"
 		}
-		verdict := "allowed"
-		if !allowed {
-			verdict = "blocked"
-			blocked = append(blocked, c.Token)
-		}
-		evidence = append(evidence, fmt.Sprintf("%s (%s): %s for %s, %s", c.Token, c.Operator, verdict, path, via))
+		blocked = append(blocked, fmt.Sprintf("%s (%s) %s", c.Token, c.Operator, via))
+	}
+	var evidence []string
+	if len(allowed) > 0 {
+		evidence = append(evidence, fmt.Sprintf("allowed to fetch %s: %s", path, strings.Join(allowed, ", ")))
+	}
+	for _, b := range blocked {
+		evidence = append(evidence, "blocked "+b)
 	}
 	switch {
 	case len(blocked) == 0:
@@ -79,6 +85,6 @@ func crawlerCheck(id CheckID, robots Robots, crawlers []Crawler, path string, al
 	case len(blocked) == len(crawlers):
 		return newResult(id, allBlocked, fmt.Sprintf("all %d crawlers are blocked from %s", len(crawlers), path), evidence...)
 	default:
-		return newResult(id, StatusWarn, fmt.Sprintf("%d of %d crawlers are blocked: %s", len(blocked), len(crawlers), strings.Join(blocked, ", ")), evidence...)
+		return newResult(id, StatusWarn, fmt.Sprintf("%d of %d crawlers are blocked from %s", len(blocked), len(crawlers), path), evidence...)
 	}
 }
