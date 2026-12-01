@@ -1,0 +1,6 @@
+/bin/
+/site/dist/
+coverage.out
+*.test
+.env
+node_modules/

@@ -1,0 +1,7 @@
+.git
+bin
+site/dist
+assets
+docs
+demo
+node_modules
