@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Door: can AI crawlers read your site?</title>
+<meta name="description" content="crawl-ready is a single binary and GitHub Action that scores how well AI crawlers and answer engines can read a page, with the evidence for every check.">
+<meta property="og:image" content="/social.png">
+<link rel="icon" href="/logo-light.svg" type="image/svg+xml">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Open Door (crawl-ready)","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows","softwareVersion":"{{VERSION}}","dateModified":"{{UPDATED}}","license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/issamYahiaoui/ai-crawl-readiness","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<style>
+:root { --bg:#fbfaf7; --fg:#1d1d1b; --muted:#6b6a65; --line:#e6e3dc; --accent:#0f766e; --code:#f1efe9; }
+@media (prefers-color-scheme: dark) { :root { --bg:#141413; --fg:#ecebe6; --muted:#a3a29b; --line:#33322e; --accent:#5eead4; --code:#1f1f1d; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:860px; margin:0 auto; padding:40px 16px 72px; }
+header { display:flex; gap:16px; align-items:center; }
+header img { width:48px; height:48px; }
+h1 { margin:0; font-size:32px; }
+h2 { margin-top:40px; font-size:22px; }
+p.lead { color:var(--muted); font-size:18px; margin-top:8px; }
+img.demo, video { width:100%; height:auto; border-radius:10px; border:1px solid var(--line); }
+pre, code { font-family:ui-monospace,"JetBrains Mono",monospace; font-size:14px; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:15px; }
+th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+a { color:var(--accent); }
+footer { margin-top:48px; color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <picture><source srcset="/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="/logo-light.svg" alt=""></picture>
+  <h1>Open Door</h1>
+</header>
+<p class="lead">Can AI crawlers and answer engines actually read your site? One binary, one score, with evidence.</p>
+<img class="demo" src="/demo.gif" alt="crawl-ready auditing a single-page app: 40 out of 100, because crawlers without JavaScript see only nine words.">
+
+<h2>What does crawl-ready check?</h2>
+<p>It fetches a page the way a crawler that does not run JavaScript would, then grades nine checks with pass, warn or fail and shows the evidence it found. A pass earns a check's full weight, a warn half of it and a fail nothing, so the score reads as a percentage.</p>
+<table>
+<tr><th>Check</th><th>Weight</th><th>What it looks at</th></tr>
+<tr><td>Page access</td><td>10</td><td>HTTP status, content type, <code>noindex</code>, <code>nosnippet</code> and <code>noai</code> in meta robots or <code>X-Robots-Tag</code></td></tr>
+<tr><td>Answer engines in robots.txt</td><td>25</td><td>rules for OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Googlebot, Bingbot and others</td></tr>
+<tr><td>Training crawlers in robots.txt</td><td>5</td><td>GPTBot, ClaudeBot, Google-Extended, CCBot and others; blocking them only warns</td></tr>
+<tr><td>Sitemap</td><td>10</td><td>declared in robots.txt, readable, and whether it lists the page</td></tr>
+<tr><td>Text without JavaScript</td><td>25</td><td>words of visible text in the raw HTML and their share against inline script</td></tr>
+<tr><td>JSON-LD</td><td>10</td><td>valid blocks and their <code>@type</code></td></tr>
+<tr><td>llms.txt</td><td>5</td><td>present, plain text, an H1 title and links</td></tr>
+<tr><td>Question-style headings</td><td>5</td><td>headings phrased the way people ask</td></tr>
+<tr><td>Visible dates</td><td>5</td><td>a date a reader can see, not only one in metadata</td></tr>
+</table>
+
+<h2>How do I run it?</h2>
+<pre>go install github.com/issamYahiaoui/ai-crawl-readiness/cmd/crawl-ready@latest
+crawl-ready https://your.site/ --html report.html --min-score 70</pre>
+<p>Private, loopback and link-local addresses, cloud metadata endpoints included, are refused at connect time. Sample reports: <a href="/reports/good.html">a well-built page</a>, <a href="/reports/partial.html">a partly ready page</a> and <a href="/reports/spa-shell.html">a JavaScript-only page</a>.</p>
+
+<h2>Walkthrough</h2>
+<video src="/walkthrough.mp4" controls preload="metadata" poster="/demo.png"></video>
+
+<h2>How do I fail a build on it?</h2>
+<pre>- uses: issamYahiaoui/ai-crawl-readiness@v0
+  with:
+    url: https://your.site/
+    min-score: 80</pre>
+<p>The Action writes the JSON and HTML reports, posts a table to the job summary and exposes the score as an output.</p>
+
+<footer>{{VERSION}} · updated <time datetime="{{UPDATED}}">{{UPDATED}}</time> · <a href="https://github.com/issamYahiaoui/ai-crawl-readiness">source on GitHub</a> · MIT licence</footer>
+</main>
+</body>
+</html>
