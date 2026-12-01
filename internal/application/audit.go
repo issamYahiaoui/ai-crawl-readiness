@@ -1,0 +1,163 @@
+// Package application holds the audit use case. It reaches the network only
+// through the Fetcher port.
+package application
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"sync"
+	"time"
+
+	"github.com/issamYahiaoui/ai-crawl-readiness/internal/domain"
+)
+
+// Fetcher retrieves one URL. A transport failure is returned as an error; any HTTP
+// response, whatever its status, is returned as a Fetched value.
+type Fetcher interface {
+	Fetch(ctx context.Context, rawURL string) (domain.Fetched, error)
+}
+
+// ErrInvalidURL is returned when the target is not an absolute http or https URL.
+var ErrInvalidURL = errors.New("invalid URL")
+
+// PageError means the page itself could not be fetched, so no check can run.
+type PageError struct {
+	URL string
+	Err error
+}
+
+func (e *PageError) Error() string { return fmt.Sprintf("fetching %s: %v", e.URL, e.Err) }
+func (e *PageError) Unwrap() error { return e.Err }
+
+// maxSitemaps caps how many sitemaps declared in robots.txt are tried.
+const maxSitemaps = 3
+
+// Auditor runs every check against one URL.
+type Auditor struct {
+	Fetcher Fetcher
+	Tool    string
+	Now     func() time.Time
+}
+
+// Audit fetches the page, robots.txt, llms.txt and the sitemap, and grades them.
+func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error) {
+	target, err := parseTarget(rawURL)
+	if err != nil {
+		return domain.Report{}, err
+	}
+	now := time.Now
+	if a.Now != nil {
+		now = a.Now
+	}
+	started := now()
+	requested := target.String()
+
+	var page, robots, llms domain.Fetched
+	var pageErr error
+	var wg sync.WaitGroup
+	wg.Go(func() { page, pageErr = a.Fetcher.Fetch(ctx, target.String()) })
+	wg.Go(func() { robots = a.fetchSoft(ctx, resolve(target, "/robots.txt")) })
+	wg.Go(func() { llms = a.fetchSoft(ctx, resolve(target, "/llms.txt")) })
+	wg.Wait()
+	if pageErr != nil {
+		return domain.Report{}, &PageError{URL: target.String(), Err: pageErr}
+	}
+
+	parsed, err := domain.ParsePage(page.Body)
+	if err != nil {
+		return domain.Report{}, &PageError{URL: target.String(), Err: err}
+	}
+	// Robots rules and llms.txt belong to the origin the page redirected to.
+	if final, err := url.Parse(page.URL); err == nil && final.Host != "" && (final.Host != target.Host || final.Scheme != target.Scheme) {
+		target = final
+		robots = a.fetchSoft(ctx, resolve(target, "/robots.txt"))
+		llms = a.fetchSoft(ctx, resolve(target, "/llms.txt"))
+	}
+	answer, training := domain.RobotsCheck(robots, pathOf(target))
+	sitemaps, declared := a.fetchSitemaps(ctx, target, robots)
+
+	checks := []domain.Result{
+		domain.PageAccessCheck(page, parsed),
+		answer,
+		training,
+		domain.SitemapCheck(sitemaps, declared, page.URL),
+		domain.TextCheck(parsed),
+		domain.JSONLDCheck(parsed),
+		domain.LLMsTxtCheck(llms),
+		domain.HeadingsCheck(parsed),
+		domain.DatesCheck(parsed),
+	}
+	return domain.Report{
+		SchemaVersion: domain.SchemaVersion,
+		Tool:          a.Tool,
+		URL:           requested,
+		FinalURL:      page.URL,
+		Score:         domain.Score(checks),
+		Checks:        checks,
+		StartedAt:     started.UTC(),
+		DurationMS:    now().Sub(started).Milliseconds(),
+	}, nil
+}
+
+// fetchSoft turns a transport error into a Fetched value, so a check can report it.
+func (a Auditor) fetchSoft(ctx context.Context, u string) domain.Fetched {
+	res, err := a.Fetcher.Fetch(ctx, u)
+	if err != nil {
+		return domain.Fetched{URL: u, Err: err.Error()}
+	}
+	return res
+}
+
+// fetchSitemaps fetches the sitemaps robots.txt declares, or /sitemap.xml when it
+// declares none. It stops at the first readable one.
+func (a Auditor) fetchSitemaps(ctx context.Context, target *url.URL, robots domain.Fetched) ([]domain.Fetched, bool) {
+	var declared []string
+	if robots.OK() {
+		declared = domain.ParseRobots(string(robots.Body)).Sitemaps
+	}
+	candidates := declared
+	if len(candidates) == 0 {
+		candidates = []string{resolve(target, "/sitemap.xml")}
+	}
+	var out []domain.Fetched
+	for _, u := range candidates[:min(len(candidates), maxSitemaps)] {
+		res := a.fetchSoft(ctx, u)
+		if len(declared) == 0 && res.Err == "" && res.Status == 404 {
+			return nil, false
+		}
+		out = append(out, res)
+		if res.OK() {
+			break
+		}
+	}
+	return out, len(declared) > 0
+}
+
+func parseTarget(raw string) (*url.URL, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrInvalidURL, err)
+	}
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return nil, fmt.Errorf("%w: %q is not an absolute http or https URL", ErrInvalidURL, raw)
+	}
+	u.Fragment = ""
+	if u.Path == "" {
+		u.Path = "/"
+	}
+	return u, nil
+}
+
+func resolve(base *url.URL, path string) string {
+	return (&url.URL{Scheme: base.Scheme, Host: base.Host, Path: path}).String()
+}
+
+func pathOf(u *url.URL) string {
+	p := u.EscapedPath()
+	if u.RawQuery != "" {
+		p += "?" + u.RawQuery
+	}
+	return p
+}

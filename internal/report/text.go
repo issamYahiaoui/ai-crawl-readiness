@@ -1,0 +1,80 @@
+// Package report renders an audit report as terminal text, JSON or a
+// self-contained HTML page.
+package report
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/issamYahiaoui/ai-crawl-readiness/internal/domain"
+)
+
+const (
+	ansiReset = "\033[0m"
+	ansiBold  = "\033[1m"
+	ansiDim   = "\033[2m"
+	ansiGreen = "\033[32m"
+	ansiAmber = "\033[33m"
+	ansiRed   = "\033[31m"
+)
+
+// Text writes a readable terminal report. color adds ANSI colours.
+func Text(w io.Writer, r domain.Report, color bool) error {
+	paint := func(code, s string) string {
+		if !color {
+			return s
+		}
+		return code + s + ansiReset
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s %s\n", paint(ansiBold, "Open Door"), r.URL)
+	if r.FinalURL != "" && r.FinalURL != r.URL {
+		fmt.Fprintf(&b, "%s\n", paint(ansiDim, "  redirected to "+r.FinalURL))
+	}
+	b.WriteString("\n")
+	for _, c := range r.Checks {
+		label := fmt.Sprintf("%-4s", strings.ToUpper(string(c.Status)))
+		fmt.Fprintf(&b, "%s  %-34s %s\n", paint(statusColor(c.Status), label), c.Title, paint(ansiDim, fmt.Sprintf("(weight %d)", c.Weight)))
+		fmt.Fprintf(&b, "      %s\n", c.Summary)
+		for _, e := range c.Evidence {
+			fmt.Fprintf(&b, "      %s\n", paint(ansiDim, "· "+e))
+		}
+	}
+	pass, warn, fail := r.Counts()
+	fmt.Fprintf(&b, "\n%s %s   %d pass, %d warn, %d fail   %s\n",
+		paint(ansiBold, "Score"), paint(ansiBold+scoreColor(r.Score), fmt.Sprintf("%d/100", r.Score)),
+		pass, warn, fail, paint(ansiDim, fmt.Sprintf("in %d ms", r.DurationMS)))
+	_, err := io.WriteString(w, b.String())
+	return err
+}
+
+// JSON writes the report as indented JSON.
+func JSON(w io.Writer, r domain.Report) error {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	return enc.Encode(r)
+}
+
+func statusColor(s domain.Status) string {
+	switch s {
+	case domain.StatusPass:
+		return ansiGreen
+	case domain.StatusWarn:
+		return ansiAmber
+	default:
+		return ansiRed
+	}
+}
+
+func scoreColor(score int) string {
+	switch {
+	case score >= 80:
+		return ansiGreen
+	case score >= 50:
+		return ansiAmber
+	default:
+		return ansiRed
+	}
+}
