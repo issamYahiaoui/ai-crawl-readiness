@@ -1,0 +1,81 @@
+name: Open Door AI crawl readiness
+description: Score how well AI crawlers and answer engines can read a page, and fail the build below a minimum.
+author: issamYahiaoui
+branding:
+  icon: log-in
+  color: green
+
+inputs:
+  url:
+    description: Page to audit.
+    required: true
+  min-score:
+    description: Fail the step when the score is below this (0 to 100).
+    required: false
+    default: "70"
+  timeout:
+    description: Timeout per request, as a Go duration.
+    required: false
+    default: 15s
+  allow-private:
+    description: Allow private and loopback addresses, for auditing a site served inside the job.
+    required: false
+    default: "false"
+  report-dir:
+    description: Directory for report.json and report.html.
+    required: false
+    default: crawl-ready-report
+
+outputs:
+  score:
+    description: The score from 0 to 100.
+    value: ${{ steps.run.outputs.score }}
+  report-html:
+    description: Path of the HTML report.
+    value: ${{ steps.run.outputs.report-html }}
+  report-json:
+    description: Path of the JSON report.
+    value: ${{ steps.run.outputs.report-json }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: ${{ github.action_path }}/go.mod
+        cache-dependency-path: ${{ github.action_path }}/go.sum
+    - name: Build crawl-ready
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/crawl-ready" ./cmd/crawl-ready
+    - id: run
+      name: Audit ${{ inputs.url }}
+      shell: bash
+      env:
+        URL: ${{ inputs.url }}
+        MIN_SCORE: ${{ inputs.min-score }}
+        TIMEOUT: ${{ inputs.timeout }}
+        ALLOW_PRIVATE: ${{ inputs.allow-private }}
+        REPORT_DIR: ${{ inputs.report-dir }}
+      run: |
+        mkdir -p "$REPORT_DIR"
+        args=(--min-score "$MIN_SCORE" --timeout "$TIMEOUT" --json "$REPORT_DIR/report.json" --html "$REPORT_DIR/report.html")
+        if [ "$ALLOW_PRIVATE" = "true" ]; then args+=(--allow-private); fi
+        set +e
+        "$RUNNER_TEMP/crawl-ready" "${args[@]}" "$URL"
+        code=$?
+        set -e
+        if [ -f "$REPORT_DIR/report.json" ]; then
+          score=$(jq -r .score "$REPORT_DIR/report.json")
+          echo "score=$score" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Open Door: $score/100 for $URL"
+            echo
+            echo "| Check | Status | Summary |"
+            echo "|---|---|---|"
+            jq -r '.checks[] | "| \(.title) | \(.status) | \(.summary | gsub("\\|"; "/")) |"' "$REPORT_DIR/report.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        echo "report-html=$REPORT_DIR/report.html" >> "$GITHUB_OUTPUT"
+        echo "report-json=$REPORT_DIR/report.json" >> "$GITHUB_OUTPUT"
+        exit $code
