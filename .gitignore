@@ -1,0 +1,8 @@
+/bin/
+/site/dist/
+coverage.out
+*.test
+.env
+node_modules/
+demo/out/
+release-version.txt

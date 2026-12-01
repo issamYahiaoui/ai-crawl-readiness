@@ -1,0 +1,8 @@
+# Pour-over guides
+
+> Practical coffee brewing guides, written and tested by hand.
+
+## Guides
+
+- [How to brew pour-over coffee at home]({{ORIGIN}}/): ratio, grind, temperature and timing
+- [All guides]({{ORIGIN}}/guides/)
