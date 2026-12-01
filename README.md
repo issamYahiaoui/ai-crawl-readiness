@@ -1,9 +1,136 @@
+<p align="center">
+  <img src="assets/banner-light.svg#gh-light-mode-only" alt="Open Door" width="100%">
+  <img src="assets/banner-dark.svg#gh-dark-mode-only" alt="Open Door" width="100%">
+</p>
+
 # 🚪 Open Door
 
 Can AI crawlers and answer engines actually read your site? One binary, one score, with evidence.
 
+[![CI](https://github.com/issamYahiaoui/ai-crawl-readiness/actions/workflows/ci.yml/badge.svg)](https://github.com/issamYahiaoui/ai-crawl-readiness/actions/workflows/ci.yml)
+![Go 1.27](https://img.shields.io/badge/go-1.27-00ADD8)
+[![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+<img src="assets/demo.gif" alt="crawl-ready auditing a single-page app: it scores 40 out of 100 because crawlers without JavaScript see nine words, then exits with code 1 under --min-score 70." width="100%">
+
+[Walkthrough video (2 min, captioned)](docs/walkthrough.mp4) · [Still image](assets/demo.png) · Live site: deployed to Cloudflare by the release workflow at `https://open-door.<account>.workers.dev`, with the docs, this demo and sample reports.
+
+## Quickstart
+
+```sh
+go install github.com/issamYahiaoui/ai-crawl-readiness/cmd/crawl-ready@latest
+crawl-ready https://your.site/ --html report.html
+crawl-ready https://your.site/ --min-score 70   # exit code 1 below 70
+```
+
+No Go? `docker compose up` builds the image, serves a fixture site and audits it; `docker compose run --rm crawl-ready https://your.site/` audits yours.
+
+In a workflow:
+
+```yaml
+- uses: issamYahiaoui/ai-crawl-readiness@v0
+  with:
+    url: https://your.site/
+    min-score: 80
+```
+
+The Action writes `crawl-ready-report/report.json` and `report.html`, adds a table to the job summary, and exposes `score`, `report-json` and `report-html` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `report-dir`.
+
+## The headline number
+
+A full audit (page, `robots.txt`, `llms.txt` and sitemap: four requests, three of them in parallel) costs under a millisecond of the tool's own time at the median. Against a server that takes 50 ms per response it takes two round trips, about 102 ms. Reproduce with `make bench`; the exact figures, machine and commit are in the table below.
+
+## By the numbers
+
+<!-- STATS:START -->
+| Metric | Value | How it was measured |
+|---|---|---|
+| Source | 1461 lines of Go in 17 files, plus a 57-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Tests | 953 lines of Go in 9 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 59 | passing tests and subtests in `go test -json ./...` |
+| Coverage | 96.9% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 2.0 s | `go test -count=1 ./...`, on the machine below |
+| Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
+| Binary size | 9.1 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
+| Time per site, overhead (no added latency) | p50 0.88 ms, p95 1.86 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
+| Time per site, 50 ms per response | p50 102.03 ms, p95 102.62 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
+
+Benchmarks: `make bench` on Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores, linux/amd64, go1.27.0, commit `d0439d5`, 2026-12-01. Raw timings: [`bench/results.json`](bench/results.json).
+<!-- STATS:END -->
+
+Regenerate with `make bench` (timings) and `make stats` (everything else). CI fails when the table is out of date.
+
+## What it checks
+
+| Check | Weight | Pass | Warn | Fail |
+|---|---|---|---|---|
+| Page access | 10 | 2xx HTML, indexable | `nosnippet` or `noai` | non-2xx, not HTML, `noindex` |
+| Answer engines in `robots.txt` | 25 | all 11 allowed | some blocked | all blocked, or `robots.txt` answers 5xx |
+| Training crawlers in `robots.txt` | 5 | all 8 allowed | any blocked | never |
+| Sitemap | 10 | declared in `robots.txt` and readable | only at `/sitemap.xml` | missing or unreadable |
+| Text without JavaScript | 25 | 150+ words, 25%+ text share | under 150 words or under 25% share | under 50 words |
+| JSON-LD | 10 | a valid block with `@type` | blocks without a valid `@type` | none |
+| `llms.txt` | 5 | H1 title and links | HTML soft 404, no title or no links | missing |
+| Question-style headings | 5 | at least one | headings, no questions | no headings |
+| Visible dates | 5 | a date in the visible text or a `<time>` | date only in metadata | none |
+
+Answer engines: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Googlebot (AI Overviews), Bingbot (Copilot), DuckAssistBot, MistralAI-User, meta-externalfetcher. Training crawlers: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent, Amazonbot. `robots.txt` is evaluated per RFC 9309: the crawler's own group if there is one, otherwise `*`; longest match wins, `Allow` wins a tie; `*` and `$` are supported.
+
+Score: a pass earns the check's weight, a warn half, a fail nothing. Exit codes: 0 ok, 1 below `--min-score`, 2 usage error, 3 the page could not be fetched (including a refused address).
+
+## How it works
+
+```mermaid
+flowchart LR
+  CLI["cli: flags, exit codes"] --> UC["application: Audit"]
+  UC -->|Fetcher port| HTTP["adapters/httpfetch<br/>address guard at connect time"]
+  HTTP --> P["page"] & R["robots.txt"] & L["llms.txt"]
+  R -->|Sitemap lines| S["sitemap(s)"]
+  UC --> D["domain: 9 checks + score<br/>(no I/O)"]
+  D --> REP["report: text, JSON, HTML"]
+```
+
+The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follows because `robots.txt` says where it is. If the page redirects to another origin, `robots.txt` and `llms.txt` are fetched again from there. The HTML is parsed with scripting disabled, as a crawler without JavaScript would see it.
+
+## Design decisions and tradeoffs
+
+- **No browser.** The text check reads the raw HTML and compares visible text with inline script. It cannot see text fetched by JavaScript from an API, and a server-rendered page with a large hydration payload can warn. Rendering would make the binary depend on Chrome. See [ADR 0004](docs/adr/0004-text-share-without-rendering.md).
+- **The address guard sits on the socket**, after DNS, so redirects and changing DNS answers are covered. Behind an HTTP proxy the target is resolved and checked first, but the proxy resolves it again. See [ADR 0002](docs/adr/0002-address-guard-at-dial-time.md).
+- **Answer engines and training crawlers are scored apart**: blocking GPTBot is a policy choice, blocking OAI-SearchBot hides you from ChatGPT search. See [ADR 0003](docs/adr/0003-checks-weights-and-score.md).
+- **One page per run.** It audits the URL you give, not the whole site.
+- **One runtime dependency**, `golang.org/x/net/html`. See [ADR 0001](docs/adr/0001-go-binary-ports-and-adapters.md) and [ADR 0005](docs/adr/0005-generated-numbers-and-releases.md).
+
+## Compared with other tools
+
+| Tool | What it is | Difference |
+|---|---|---|
+| [agent-readiness-cli](https://pypi.org/project/agent-readiness-cli/) | Python CLI that scores a URL for llms.txt, JSON-LD, AI-bot robots.txt rules and sitemap | Closest match. Open Door adds the text-without-JavaScript measurement, the address guard and a GitHub Action, and ships as one binary instead of a Python package. |
+| [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt) | Community list of AI crawlers with ready-made `robots.txt` and server configs | A list for blocking, not a checker. Useful next to Open Door when you decide what to block. |
+| Hosted audits on [Apify](https://apify.com/zinin/ai-crawler-access-checker) and similar | Paid or metered actors that check robots.txt, llms.txt and sitemaps in bulk | They run on someone else's servers and handle many URLs; Open Door runs offline in your CI, one page at a time. |
+| [Google Rich Results Test](https://search.google.com/test/rich-results) | Validates structured data against Google's rules and renders JavaScript | Much deeper on JSON-LD; covers one search engine and no crawler access rules. |
+| Lighthouse SEO audits | Page-quality audits in Chrome, including `robots.txt` validity and indexability | Renders with JavaScript, so it does not show what a non-rendering crawler sees, and knows nothing about AI crawlers. |
+
+## When not to use this
+
+- To audit a whole site. It checks one URL per run; loop over your sitemap in a script if you need more.
+- For pages whose text is loaded from an API after the page loads. The text check cannot tell that text apart from no text, and will (correctly for most AI crawlers) score it low, but it will not tell you what is missing.
+- As proof that a crawler respects your `robots.txt`. It checks what your rules say, not what crawlers do; your server logs answer that.
+- For non-English pages, the question-heading check only knows English question words.
+
 > [!NOTE]
-> Under construction. See `SPEC.md` for what is being built and `ROADMAP.md` for progress.
+> The crawler list changes as vendors add and rename bots. It is a plain Go slice in [`internal/domain/robots_check.go`](internal/domain/robots_check.go); a pull request is the update mechanism.
+
+## Roadmap
+
+v1 milestones are in [`ROADMAP.md`](ROADMAP.md); what comes next is ranked in [`BACKLOG.md`](BACKLOG.md). Releases and their notes: [`CHANGELOG.md`](CHANGELOG.md).
+
+## Development
+
+`make dev` serves a fixture site and audits it; `make lint typecheck test` is what CI runs. The fixture sites in [`testdata/sites`](testdata/sites) cover every check. `make demo` regenerates the GIF and the walkthrough from the VHS tapes in [`demo/`](demo) (needs `vhs`, `ttyd`, `ffmpeg`, `jq`).
+
+## License
+
+[MIT](LICENSE)
 
 <!-- SERIES:START -->
 ## Part of a series
