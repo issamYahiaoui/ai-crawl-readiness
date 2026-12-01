@@ -48,14 +48,14 @@ A full audit (page, `robots.txt`, `llms.txt` and sitemap: four requests, three o
 | Source | 1461 lines of Go in 17 files, plus a 57-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
 | Tests | 953 lines of Go in 9 files | `scc` code lines of `_test.go` files and `internal/testsite` |
 | Test count | 59 | passing tests and subtests in `go test -json ./...` |
-| Coverage | 96.9% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 0.6 s | `go test -count=1 ./...`, on the machine below |
+| Coverage | 96.8% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 0.7 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 9.1 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
-| Time per site, overhead (no added latency) | p50 0.60 ms, p95 1.49 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
-| Time per site, 50 ms per response | p50 101.84 ms, p95 102.28 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
+| Time per site, overhead (no added latency) | p50 0.67 ms, p95 1.62 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
+| Time per site, 50 ms per response | p50 101.84 ms, p95 103.02 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
 
-Benchmarks: `make bench` on Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores, linux/amd64, go1.27.0, commit `26547a9`, 2026-12-01. Raw timings: [`bench/results.json`](bench/results.json).
+Benchmarks: `make bench` on Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores, linux/amd64, go1.27.4, commit `cd7a2ff`, 2026-12-01. Raw timings: [`bench/results.json`](bench/results.json).
 <!-- STATS:END -->
 
 Regenerate with `make bench` (timings) and `make stats` (everything else). CI fails when the table is out of date.
