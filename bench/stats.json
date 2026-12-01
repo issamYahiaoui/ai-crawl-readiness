@@ -11,6 +11,6 @@
       "golang.org/x/net"
     ]
   },
-  "test_wall_seconds": 2,
-  "commit": "d0439d5"
+  "test_wall_seconds": 0.6,
+  "commit": "26547a9"
 }
