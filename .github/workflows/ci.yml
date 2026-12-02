@@ -92,3 +92,14 @@ jobs:
           min-score: 90
           allow-private: true
       - run: test "${{ steps.audit.outputs.score }}" = 100
+      - id: rendered
+        uses: ./
+        with:
+          url: http://127.0.0.1:8080/
+          min-score: 90
+          allow-private: true
+          render: true
+          report-dir: rendered-report
+      - run: |
+          test "${{ steps.rendered.outputs.score }}" = 100
+          jq -e '.checks[] | select(.id == "text-without-js") | .evidence | any(startswith("rendered page: "))' rendered-report/report.json

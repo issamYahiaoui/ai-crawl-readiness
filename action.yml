@@ -21,6 +21,10 @@ inputs:
     description: Allow private and loopback addresses, for auditing a site served inside the job.
     required: false
     default: "false"
+  render:
+    description: Also render the page in the runner's Chrome and measure how much of its text is in the raw HTML.
+    required: false
+    default: "false"
   report-dir:
     description: Directory for report.json and report.html.
     required: false
@@ -56,11 +60,13 @@ runs:
         MIN_SCORE: ${{ inputs.min-score }}
         TIMEOUT: ${{ inputs.timeout }}
         ALLOW_PRIVATE: ${{ inputs.allow-private }}
+        RENDER: ${{ inputs.render }}
         REPORT_DIR: ${{ inputs.report-dir }}
       run: |
         mkdir -p "$REPORT_DIR"
         args=(--min-score "$MIN_SCORE" --timeout "$TIMEOUT" --json "$REPORT_DIR/report.json" --html "$REPORT_DIR/report.html")
         if [ "$ALLOW_PRIVATE" = "true" ]; then args+=(--allow-private); fi
+        if [ "$RENDER" = "true" ]; then args+=(--render); fi
         set +e
         "$RUNNER_TEMP/crawl-ready" "${args[@]}" "$URL"
         code=$?
