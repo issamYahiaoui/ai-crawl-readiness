@@ -23,6 +23,8 @@ crawl-ready https://your.site/ --html report.html
 crawl-ready https://your.site/ --min-score 70   # exit code 1 below 70
 ```
 
+Add `--render` to also load the page in a local headless Chrome and measure how much of the rendered text is in the raw HTML (`--chrome` or `CHROME_PATH` picks the browser).
+
 No Go? `docker compose up` builds the image, serves a fixture site and audits it; `docker compose run --rm crawl-ready https://your.site/` audits yours.
 
 In a workflow:
@@ -34,7 +36,7 @@ In a workflow:
     min-score: 80
 ```
 
-The Action writes `crawl-ready-report/report.json` and `report.html`, adds a table to the job summary, and exposes `score`, `report-json` and `report-html` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `report-dir`.
+The Action writes `crawl-ready-report/report.json` and `report.html`, adds a table to the job summary, and exposes `score`, `report-json` and `report-html` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `render` (default false; GitHub-hosted Ubuntu runners have Chrome), `report-dir`.
 
 ## The headline number
 
@@ -69,6 +71,7 @@ Regenerate with `make bench` (timings) and `make stats` (everything else). CI fa
 | Training crawlers in `robots.txt` | 5 | all 8 allowed | any blocked | never |
 | Sitemap | 10 | declared in `robots.txt` and readable | only at `/sitemap.xml` | missing or unreadable |
 | Text without JavaScript | 25 | 150+ words, 25%+ text share | under 150 words or under 25% share | under 50 words |
+| Text without JavaScript, `--render` | 25 | 150+ words, 90%+ of rendered words in the raw HTML | under 150 words or under 90% | under 50 words or under 50% |
 | JSON-LD | 10 | a valid block with `@type` | blocks without a valid `@type` | none |
 | `llms.txt` | 5 | H1 title and links | HTML soft 404, no title or no links | missing |
 | Question-style headings | 5 | at least one | headings, no questions | no headings |
@@ -86,15 +89,17 @@ flowchart LR
   UC -->|Fetcher port| HTTP["adapters/httpfetch<br/>address guard at connect time"]
   HTTP --> P["page"] & R["robots.txt"] & L["llms.txt"]
   R -->|Sitemap lines| S["sitemap(s)"]
+  UC -.->|"Renderer port (--render)"| CH["adapters/chrome<br/>headless Chrome over DevTools,<br/>traffic through the guard proxy"]
   UC --> D["domain: 9 checks + score<br/>(no I/O)"]
   D --> REP["report: text, JSON, HTML"]
 ```
 
-The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follows because `robots.txt` says where it is. If the page redirects to another origin, `robots.txt` and `llms.txt` are fetched again from there. The HTML is parsed with scripting disabled, as a crawler without JavaScript would see it.
+The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follows because `robots.txt` says where it is. If the page redirects to another origin, `robots.txt` and `llms.txt` are fetched again from there. The HTML is parsed with scripting disabled, as a crawler without JavaScript would see it. With `--render`, a headless Chrome loads the page at the same time, waits for the network to go idle (at most 5 s after the load event), and returns its DOM; the text check then reports the share of rendered words that are also in the raw HTML.
 
 ## Design decisions and tradeoffs
 
-- **No browser.** The text check reads the raw HTML and compares visible text with inline script. It cannot see text fetched by JavaScript from an API, and a server-rendered page with a large hydration payload can warn. Rendering would make the binary depend on Chrome. See [ADR 0004](docs/adr/0004-text-share-without-rendering.md).
+- **No browser by default.** The text check reads the raw HTML and compares visible text with inline script. It cannot see text fetched by JavaScript from an API, and a server-rendered page with a large hydration payload can warn. See [ADR 0004](docs/adr/0004-text-share-without-rendering.md).
+- **`--render` uses the Chrome you already have.** The binary drives it over the DevTools protocol with a 180-line built-in WebSocket client, so it gains no dependency; all of Chrome's traffic goes through a loopback proxy that applies the address guard. See [ADR 0006](docs/adr/0006-optional-rendered-comparison.md).
 - **The address guard sits on the socket**, after DNS, so redirects and changing DNS answers are covered. Behind an HTTP proxy the target is resolved and checked first, but the proxy resolves it again. See [ADR 0002](docs/adr/0002-address-guard-at-dial-time.md).
 - **Answer engines and training crawlers are scored apart**: blocking GPTBot is a policy choice, blocking OAI-SearchBot hides you from ChatGPT search. See [ADR 0003](docs/adr/0003-checks-weights-and-score.md).
 - **One page per run.** It audits the URL you give, not the whole site.
@@ -113,7 +118,7 @@ The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follo
 ## When not to use this
 
 - To audit a whole site. It checks one URL per run; loop over your sitemap in a script if you need more.
-- For pages whose text is loaded from an API after the page loads. The text check cannot tell that text apart from no text, and will (correctly for most AI crawlers) score it low, but it will not tell you what is missing.
+- For pages whose text is loaded from an API after the page loads, without `--render`. The heuristic cannot tell that text apart from no text, and will (correctly for most AI crawlers) score it low, but only `--render` measures what is missing.
 - As proof that a crawler respects your `robots.txt`. It checks what your rules say, not what crawlers do; your server logs answer that.
 - For non-English pages, the question-heading check only knows English question words.
 
