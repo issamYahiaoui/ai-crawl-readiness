@@ -47,11 +47,11 @@ A full audit (page, `robots.txt`, `llms.txt` and sitemap: four requests, three o
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 1461 lines of Go in 17 files, plus a 57-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
-| Tests | 953 lines of Go in 9 files | `scc` code lines of `_test.go` files and `internal/testsite` |
-| Test count | 59 | passing tests and subtests in `go test -json ./...` |
-| Coverage | 96.8% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 0.7 s | `go test -count=1 ./...`, on the machine below |
+| Source | 2273 lines of Go in 23 files, plus a 57-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Tests | 1381 lines of Go in 15 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 78 | passing tests and subtests in `go test -json ./...` |
+| Coverage | 90.7% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 5.2 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 9.1 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
 | Time per site, overhead (no added latency) | p50 0.67 ms, p95 1.62 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
