@@ -19,6 +19,13 @@ type Fetcher interface {
 	Fetch(ctx context.Context, rawURL string) (domain.Fetched, error)
 }
 
+// Renderer loads a URL in a browser that runs scripts and returns the DOM it
+// ends up with, serialised as HTML. It is optional: without one the text check
+// uses the raw-HTML heuristic (ADR 0004).
+type Renderer interface {
+	Render(ctx context.Context, rawURL string) ([]byte, error)
+}
+
 // ErrInvalidURL is returned when the target is not an absolute http or https URL.
 var ErrInvalidURL = errors.New("invalid URL")
 
@@ -36,9 +43,10 @@ const maxSitemaps = 3
 
 // Auditor runs every check against one URL.
 type Auditor struct {
-	Fetcher Fetcher
-	Tool    string
-	Now     func() time.Time
+	Fetcher  Fetcher
+	Renderer Renderer // optional
+	Tool     string
+	Now      func() time.Time
 }
 
 // Audit fetches the page, robots.txt, llms.txt and the sitemap, and grades them.
@@ -55,9 +63,13 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 	requested := target.String()
 
 	var page, robots, llms domain.Fetched
-	var pageErr error
+	var pageErr, renderErr error
+	var rendered []byte
 	var wg sync.WaitGroup
 	wg.Go(func() { page, pageErr = a.Fetcher.Fetch(ctx, target.String()) })
+	if a.Renderer != nil {
+		wg.Go(func() { rendered, renderErr = a.Renderer.Render(ctx, target.String()) })
+	}
 	wg.Go(func() { robots = a.fetchSoft(ctx, resolve(target, "/robots.txt")) })
 	wg.Go(func() { llms = a.fetchSoft(ctx, resolve(target, "/llms.txt")) })
 	wg.Wait()
@@ -83,7 +95,7 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 		answer,
 		training,
 		domain.SitemapCheck(sitemaps, declared, page.URL),
-		domain.TextCheck(parsed),
+		a.textCheck(parsed, rendered, renderErr),
 		domain.JSONLDCheck(parsed),
 		domain.LLMsTxtCheck(llms),
 		domain.HeadingsCheck(parsed),
@@ -99,6 +111,21 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 		StartedAt:     started.UTC(),
 		DurationMS:    now().Sub(started).Milliseconds(),
 	}, nil
+}
+
+// textCheck compares against the rendered page when a renderer ran.
+func (a Auditor) textCheck(raw domain.Page, rendered []byte, renderErr error) domain.Result {
+	if a.Renderer == nil {
+		return domain.TextCheck(raw)
+	}
+	if renderErr != nil {
+		return domain.TextCheckRenderFailed(raw, renderErr.Error())
+	}
+	page, err := domain.ParseRenderedPage(rendered)
+	if err != nil {
+		return domain.TextCheckRenderFailed(raw, err.Error())
+	}
+	return domain.TextCheckRendered(raw, page)
 }
 
 // fetchSoft turns a transport error into a Fetched value, so a check can report it.
