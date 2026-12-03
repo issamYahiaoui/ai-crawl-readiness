@@ -84,11 +84,14 @@ jobs:
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: make site
-      - name: Deploy to Cloudflare Workers static assets
+      - name: Install the site Worker's toolchain
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: corepack enable && cd site && pnpm install --frozen-lockfile
+      - name: Deploy to Cloudflare Workers (static assets and the playground API)
         id: deploy
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: |
-          npx --yes wrangler@4.170.0 deploy | tee deploy.log
+          (cd site && pnpm exec wrangler deploy --config ../wrangler.jsonc) | tee deploy.log
           url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n 1)
           echo "url=${SITE_URL_OVERRIDE:-$url}" >> "$GITHUB_OUTPUT"
         env:
