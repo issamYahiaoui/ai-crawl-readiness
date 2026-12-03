@@ -10,25 +10,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Open Door (crawl-ready)","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows","softwareVersion":"{{VERSION}}","dateModified":"{{UPDATED}}","license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/issamYahiaoui/ai-crawl-readiness","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
-<style>
-:root { --bg:#fbfaf7; --fg:#1d1d1b; --muted:#6b6a65; --line:#e6e3dc; --accent:#0f766e; --code:#f1efe9; }
-@media (prefers-color-scheme: dark) { :root { --bg:#141413; --fg:#ecebe6; --muted:#a3a29b; --line:#33322e; --accent:#5eead4; --code:#1f1f1d; } }
-* { box-sizing:border-box; }
-body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
-main { max-width:860px; margin:0 auto; padding:40px 16px 72px; }
-header { display:flex; gap:16px; align-items:center; }
-header img { width:48px; height:48px; }
-h1 { margin:0; font-size:32px; }
-h2 { margin-top:40px; font-size:22px; }
-p.lead { color:var(--muted); font-size:18px; margin-top:8px; }
-img.demo, video { width:100%; height:auto; border-radius:10px; border:1px solid var(--line); }
-pre, code { font-family:ui-monospace,"JetBrains Mono",monospace; font-size:14px; }
-pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; }
-table { border-collapse:collapse; width:100%; font-size:15px; }
-th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
-a { color:var(--accent); }
-footer { margin-top:48px; color:var(--muted); font-size:14px; }
-</style>
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
 <main>
@@ -37,6 +19,7 @@ footer { margin-top:48px; color:var(--muted); font-size:14px; }
   <h1>Open Door</h1>
 </header>
 <p class="lead">Can AI crawlers and answer engines actually read your site? One binary, one score, with evidence.</p>
+<p><a class="try" href="/playground">Try it in your browser</a>: paste a page and its robots.txt, or audit a live URL, with nothing to install.</p>
 <img class="demo" src="/demo.gif" alt="crawl-ready auditing a single-page app: 40 out of 100, because crawlers without JavaScript see only nine words.">
 
 <h2>What does crawl-ready check?</h2>
