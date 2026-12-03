@@ -11,6 +11,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -81,16 +82,29 @@ func main() {
 	log.Printf("wrote %s and the README table", statsPath)
 }
 
+// coverageTolerance is how far, in percentage points, measured coverage may
+// drift from the committed figure before -check fails.
+const coverageTolerance = 0.5
+
 func runCheck(measured Stats) int {
 	var committed Stats
 	raw, err := os.ReadFile(statsPath)
 	must(err)
 	must(json.Unmarshal(raw, &committed))
 	status := 0
-	a, _ := json.Marshal(measured.Stable)
-	b, _ := json.Marshal(committed.Stable)
-	if !bytes.Equal(a, b) {
-		log.Printf("%s is out of date:\n measured  %s\n committed %s", statsPath, a, b)
+	// Coverage moves by a few tenths with the local Chrome version, because the
+	// rendered-comparison tests take different paths; it is compared with a
+	// tolerance and every other field exactly.
+	coverageDrift := math.Abs(measured.Stable.Coverage - committed.Stable.Coverage)
+	exact := func(s Stats) []byte {
+		s.Stable.Coverage = 0
+		out, _ := json.Marshal(s.Stable)
+		return out
+	}
+	a, b := exact(measured), exact(committed)
+	if !bytes.Equal(a, b) || coverageDrift > coverageTolerance {
+		log.Printf("%s is out of date:\n measured  %s, coverage %.1f%%\n committed %s, coverage %.1f%%",
+			statsPath, a, measured.Stable.Coverage, b, committed.Stable.Coverage)
 		status = 1
 	}
 	readme, err := os.ReadFile(readmePath)
