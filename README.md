@@ -13,7 +13,7 @@ Can AI crawlers and answer engines actually read your site? One binary, one scor
 
 <img src="assets/demo.gif" alt="crawl-ready auditing a single-page app: it scores 40 out of 100 because crawlers without JavaScript see nine words, then exits with code 1 under --min-score 70." width="100%">
 
-[Walkthrough video (2 min, captioned)](docs/walkthrough.mp4) · [Still image](assets/demo.png) · Live site: deployed to Cloudflare by the release workflow at `https://open-door.<account>.workers.dev`, with the docs, this demo and sample reports.
+[Walkthrough video (2 min, captioned)](docs/walkthrough.mp4) · [Still image](assets/demo.png) · Live site: [open-door.mr-issam-yahiaoui.workers.dev](https://open-door.mr-issam-yahiaoui.workers.dev), with the docs, this demo and sample reports.
 
 ## Quickstart
 
