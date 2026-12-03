@@ -19,6 +19,8 @@ type Page struct {
 	MetaDates   []string // dates in meta tags (article:published_time and the like)
 	MetaRobots  string   // content of <meta name="robots">, lower-cased
 	EmptyRoots  []string // ids of empty single-page-app mount points
+
+	rendered bool // parsed from a rendered DOM: <noscript> is not shown
 }
 
 // Heading is an h1 to h6 element and its text.
@@ -37,15 +39,26 @@ var dateMetaKeys = map[string]bool{
 // ParsePage parses HTML the way a crawler without JavaScript sees it: scripting is
 // off, so <noscript> content counts as visible text.
 func ParsePage(body []byte) (Page, error) {
-	doc, err := html.ParseWithOptions(bytes.NewReader(body), html.ParseOptionEnableScripting(false))
+	return parse(body, false)
+}
+
+// ParseRenderedPage parses the DOM a browser serialised after running scripts.
+// Scripting is on, so <noscript> content is not counted.
+func ParseRenderedPage(body []byte) (Page, error) {
+	return parse(body, true)
+}
+
+func parse(body []byte, rendered bool) (Page, error) {
+	doc, err := html.ParseWithOptions(bytes.NewReader(body), html.ParseOptionEnableScripting(rendered))
 	if err != nil {
 		return Page{}, err
 	}
-	var p Page
+	p := Page{rendered: rendered}
 	var text strings.Builder
 	p.walk(doc, &text)
 	p.Text = strings.Join(strings.Fields(text.String()), " ")
 	p.Words = len(strings.Fields(p.Text))
+	p.rendered = false
 	return p, nil
 }
 
@@ -80,6 +93,10 @@ func (p *Page) element(n *html.Node) (skip bool) {
 	case atom.Meta:
 		p.meta(n)
 		return true
+	case atom.Noscript:
+		if p.rendered {
+			return true
+		}
 	case atom.Style, atom.Template, atom.Svg, atom.Title, atom.Head:
 		if n.DataAtom == atom.Head {
 			for c := range n.ChildNodes() {

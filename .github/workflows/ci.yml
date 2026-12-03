@@ -43,6 +43,10 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: corepack enable
       - run: make typecheck
       - run: make test
       - run: make build
@@ -74,6 +78,27 @@ jobs:
       - name: docker compose up audits the fixture site
         run: docker compose up --build --abort-on-container-exit --exit-code-from crawl-ready
 
+  playground:
+    name: Playground and site Worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: cd site && pnpm install --frozen-lockfile
+      - run: cd site && pnpm lint && pnpm typecheck && pnpm test
+      - run: GOOS=js GOARCH=wasm go vet ./cmd/playground-wasm
+      - run: make site
+      - name: Worker bundle and config are valid
+        run: cd site && pnpm exec wrangler deploy --config ../wrangler.jsonc --dry-run --outdir /tmp/worker
+      - run: cd site && pnpm exec playwright install --with-deps chromium
+      - run: cd site && pnpm e2e --trace off
+
   action:
     name: GitHub Action against a fixture site
     runs-on: ubuntu-latest
@@ -92,3 +117,14 @@ jobs:
           min-score: 90
           allow-private: true
       - run: test "${{ steps.audit.outputs.score }}" = 100
+      - id: rendered
+        uses: ./
+        with:
+          url: http://127.0.0.1:8080/
+          min-score: 90
+          allow-private: true
+          render: true
+          report-dir: rendered-report
+      - run: |
+          test "${{ steps.rendered.outputs.score }}" = 100
+          jq -e '.checks[] | select(.id == "text-without-js") | .evidence | any(startswith("rendered page: "))' rendered-report/report.json

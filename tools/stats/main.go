@@ -11,6 +11,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -36,6 +37,8 @@ type Stats struct {
 		SourceLines   int      `json:"source_lines"`
 		SourceFiles   int      `json:"source_files"`
 		TemplateLines int      `json:"template_lines"`
+		WebLines      int      `json:"web_lines"`
+		WebTestLines  int      `json:"web_test_lines"`
 		TestLines     int      `json:"test_lines"`
 		TestFiles     int      `json:"test_files"`
 		Tests         int      `json:"tests"`
@@ -79,16 +82,29 @@ func main() {
 	log.Printf("wrote %s and the README table", statsPath)
 }
 
+// coverageTolerance is how far, in percentage points, measured coverage may
+// drift from the committed figure before -check fails.
+const coverageTolerance = 0.5
+
 func runCheck(measured Stats) int {
 	var committed Stats
 	raw, err := os.ReadFile(statsPath)
 	must(err)
 	must(json.Unmarshal(raw, &committed))
 	status := 0
-	a, _ := json.Marshal(measured.Stable)
-	b, _ := json.Marshal(committed.Stable)
-	if !bytes.Equal(a, b) {
-		log.Printf("%s is out of date:\n measured  %s\n committed %s", statsPath, a, b)
+	// Coverage moves by a few tenths with the local Chrome version, because the
+	// rendered-comparison tests take different paths; it is compared with a
+	// tolerance and every other field exactly.
+	coverageDrift := math.Abs(measured.Stable.Coverage - committed.Stable.Coverage)
+	exact := func(s Stats) []byte {
+		s.Stable.Coverage = 0
+		out, _ := json.Marshal(s.Stable)
+		return out
+	}
+	a, b := exact(measured), exact(committed)
+	if !bytes.Equal(a, b) || coverageDrift > coverageTolerance {
+		log.Printf("%s is out of date:\n measured  %s, coverage %.1f%%\n committed %s, coverage %.1f%%",
+			statsPath, a, measured.Stable.Coverage, b, committed.Stable.Coverage)
 		status = 1
 	}
 	readme, err := os.ReadFile(readmePath)
@@ -142,6 +158,24 @@ func countLines(s *Stats) {
 				s.Stable.SourceFiles++
 			case strings.HasSuffix(path, ".tmpl"):
 				s.Stable.TemplateLines += f.Code
+			}
+		}
+	}
+	countWebLines(s)
+}
+
+// countWebLines counts the playground's browser script and the site Worker,
+// whose tests live in site/worker/test.
+func countWebLines(s *Stats) {
+	var langs []sccLanguage
+	out := run("go", "run", sccModule, "--by-file", "--format", "json", "--no-cocomo", "site/worker", "site/playground.js")
+	must(json.Unmarshal([]byte(out), &langs))
+	for _, lang := range langs {
+		for _, f := range lang.Files {
+			if strings.HasPrefix(filepath.ToSlash(f.Location), "site/worker/test/") {
+				s.Stable.WebTestLines += f.Code
+			} else {
+				s.Stable.WebLines += f.Code
 			}
 		}
 	}
@@ -200,6 +234,8 @@ func render(s Stats, r results) string {
 	row := func(metric, value, how string) { fmt.Fprintf(&b, "| %s | %s | %s |\n", metric, value, how) }
 	row("Source", fmt.Sprintf("%d lines of Go in %d files, plus a %d-line HTML report template", st.SourceLines, st.SourceFiles, st.TemplateLines),
 		"`scc` code lines in `cmd/` and `internal/`, tests excluded")
+	row("Playground web code", fmt.Sprintf("%d lines of TypeScript and JavaScript, plus %d lines of tests", st.WebLines, st.WebTestLines),
+		"`scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js`")
 	row("Tests", fmt.Sprintf("%d lines of Go in %d files", st.TestLines, st.TestFiles), "`scc` code lines of `_test.go` files and `internal/testsite`")
 	row("Test count", fmt.Sprintf("%d", st.Tests), "passing tests and subtests in `go test -json ./...`")
 	row("Coverage", fmt.Sprintf("%.1f%% of statements", st.Coverage), "`go test -coverpkg=./internal/...`")

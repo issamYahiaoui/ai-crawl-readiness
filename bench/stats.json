@@ -1,16 +1,18 @@
 {
   "stable": {
-    "source_lines": 1461,
-    "source_files": 17,
+    "source_lines": 2521,
+    "source_files": 26,
     "template_lines": 57,
-    "test_lines": 953,
-    "test_files": 9,
-    "tests": 59,
-    "statement_coverage_percent": 96.8,
+    "web_lines": 483,
+    "web_test_lines": 286,
+    "test_lines": 1545,
+    "test_files": 17,
+    "tests": 91,
+    "statement_coverage_percent": 90.7,
     "runtime_dependencies": [
       "golang.org/x/net"
     ]
   },
-  "test_wall_seconds": 0.7,
-  "commit": "cd7a2ff"
+  "test_wall_seconds": 6.1,
+  "commit": "5ee7a52"
 }

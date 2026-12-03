@@ -41,7 +41,12 @@ func run(t *testing.T, args ...string) (code int, stdout, stderr string) {
 
 func audit(t *testing.T, site string) domain.Report {
 	t.Helper()
-	code, out, errOut := run(t, "--allow-private", "--format", "json", serve(t, site))
+	return auditArgs(t, site)
+}
+
+func auditArgs(t *testing.T, site string, extra ...string) domain.Report {
+	t.Helper()
+	code, out, errOut := run(t, append([]string{"--allow-private", "--format", "json", serve(t, site)}, extra...)...)
 	if code != ExitOK {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}

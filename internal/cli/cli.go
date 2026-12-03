@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/issamYahiaoui/ai-crawl-readiness/internal/adapters/chrome"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/adapters/httpfetch"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/application"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/domain"
@@ -45,6 +46,8 @@ type options struct {
 	timeout      time.Duration
 	userAgent    string
 	allowPrivate bool
+	render       bool
+	chromePath   string
 	noColor      bool
 	showVersion  bool
 }
@@ -78,6 +81,14 @@ func Run(ctx context.Context, args []string, env Env) int {
 	auditor := application.Auditor{
 		Fetcher: newFetcher(httpfetch.Options{UserAgent: opts.userAgent, Timeout: opts.timeout, AllowPrivate: opts.allowPrivate}),
 		Tool:    version.Tool(),
+	}
+	if opts.render {
+		path, err := chrome.Find(opts.chromePath)
+		if err != nil {
+			_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: --render: %v\n", err)
+			return ExitUsage
+		}
+		auditor.Renderer = chrome.New(chrome.Options{Path: path, Timeout: 2 * opts.timeout, AllowPrivate: opts.allowPrivate})
 	}
 	rep, err := auditor.Audit(ctx, target)
 	if err != nil {
@@ -113,6 +124,8 @@ func parse(args []string, stderr io.Writer) (options, string, error) {
 	fs.DurationVar(&o.timeout, "timeout", httpfetch.DefaultTimeout, "timeout per request")
 	fs.StringVar(&o.userAgent, "user-agent", version.UserAgent(), "User-Agent header to send")
 	fs.BoolVar(&o.allowPrivate, "allow-private", false, "allow private and loopback addresses (local testing only)")
+	fs.BoolVar(&o.render, "render", false, "also render the page in a local headless Chrome and measure how much of its text is in the raw HTML")
+	fs.StringVar(&o.chromePath, "chrome", "", "Chrome or Chromium executable for --render (default: $CHROME_PATH, then PATH)")
 	fs.BoolVar(&o.noColor, "no-color", false, "disable colours in the text report")
 	fs.BoolVar(&o.showVersion, "version", false, "print the version and exit")
 	if err := fs.Parse(reorder(args)); err != nil {
@@ -154,7 +167,7 @@ func takesValue(flagArg string) bool {
 		return false
 	}
 	switch strings.TrimLeft(flagArg, "-") {
-	case "format", "json", "html", "min-score", "timeout", "user-agent":
+	case "format", "json", "html", "min-score", "timeout", "user-agent", "chrome":
 		return true
 	}
 	return false
