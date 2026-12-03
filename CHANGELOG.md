@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.2.0...v0.2.1) (2026-12-03)
+
+### Bug Fixes
+
+* **site:** wait for the new version to reach the edge before the smoke test ([062d766](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/062d76610344cec9ae72d79a3b812db7da7e004b))
+
 # [0.2.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.1.0...v0.2.0) (2026-12-03)
 
 ### Bug Fixes
