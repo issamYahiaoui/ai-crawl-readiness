@@ -1,5 +1,22 @@
 # Changelog
 
+# [0.2.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.1.0...v0.2.0) (2026-12-03)
+
+### Bug Fixes
+
+* **stats:** compare coverage with a half-point tolerance ([baf97b4](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/baf97b4ea7006f6452571418f63a568cf4bafd9a))
+
+### Features
+
+* **adapters:** in-memory fetcher for pasted documents ([00bd35e](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/00bd35e70da6914f46cf49ec129fd96c0dd79e0c))
+* **application:** optional Renderer port for the text check ([01370f7](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/01370f70e2e94e16d2467562a9a32ec60fbf43d9))
+* **chrome:** headless Chrome renderer over DevTools behind the address guard ([621957c](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/621957c4ef127729ba3497bc67529a01253c0456))
+* **cli:** --render and --chrome flags, render input for the Action ([6f7a56c](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/6f7a56cb720e4024a1bb7a0338ec9efaf178fef2))
+* **domain:** measure the share of rendered text present in the raw HTML ([9279d21](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/9279d2166edf07f7400a06613fe5de69d0839ddc))
+* **playground:** run the audit as WebAssembly on pasted input or a live URL ([16e9927](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/16e9927b573aee0eb7e4f3b0cd2eaeadcd178713))
+* **site:** guarded fetch endpoint for the playground in the site Worker ([d3b242c](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/d3b242cf3935e367b0e74b60dd04fd2f580f06a6))
+* **site:** playground page with presets from the fixture sites ([c4f7bcb](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/c4f7bcb4561ca6fd528a24469d9aedad77fbb219))
+
 # [0.1.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.0.0...v0.1.0) (2026-12-01)
 
 ### Features
