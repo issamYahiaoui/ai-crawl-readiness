@@ -8,3 +8,4 @@ demo/out/
 release-version.txt
 site/test-results/
 site/playwright-report/
+.wrangler/

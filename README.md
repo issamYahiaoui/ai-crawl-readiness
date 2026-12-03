@@ -7,6 +7,8 @@
 
 Can AI crawlers and answer engines actually read your site? One binary, one score, with evidence.
 
+**[Try it in your browser](https://open-door.mr-issam-yahiaoui.workers.dev/playground)**: paste a page and its `robots.txt`, or audit a live URL. No install, no sign-up.
+
 [![CI](https://github.com/issamYahiaoui/ai-crawl-readiness/actions/workflows/ci.yml/badge.svg)](https://github.com/issamYahiaoui/ai-crawl-readiness/actions/workflows/ci.yml)
 ![Go 1.27](https://img.shields.io/badge/go-1.27-00ADD8)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -47,11 +49,12 @@ A full audit (page, `robots.txt`, `llms.txt` and sitemap: four requests, three o
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2273 lines of Go in 23 files, plus a 57-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
-| Tests | 1381 lines of Go in 15 files | `scc` code lines of `_test.go` files and `internal/testsite` |
-| Test count | 78 | passing tests and subtests in `go test -json ./...` |
+| Source | 2521 lines of Go in 26 files, plus a 57-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Playground web code | 483 lines of TypeScript and JavaScript, plus 286 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
+| Tests | 1545 lines of Go in 17 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 91 | passing tests and subtests in `go test -json ./...` |
 | Coverage | 90.7% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 5.2 s | `go test -count=1 ./...`, on the machine below |
+| Test suite wall time | 6.1 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 9.1 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
 | Time per site, overhead (no added latency) | p50 0.67 ms, p95 1.62 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
@@ -94,6 +97,8 @@ flowchart LR
   D --> REP["report: text, JSON, HTML"]
 ```
 
+The [playground](https://open-door.mr-issam-yahiaoui.workers.dev/playground) runs the same `application` and `domain` code compiled to WebAssembly in the browser (`cmd/playground-wasm`). Pasted HTML and `robots.txt` are served to the audit from memory (`adapters/memfetch`), so they never leave the browser. For a live URL the audit reads each document through the site's Worker endpoint, `POST /api/fetch`, because a browser cannot read other origins; the Worker resolves the host over DNS over HTTPS and refuses private, loopback, link-local and metadata addresses for every DNS answer and every redirect hop, caps each response at 2 MB and 10 s, rate limits per client, and stores nothing. See [ADR 0007](docs/adr/0007-playground-in-the-browser.md).
+
 The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follows because `robots.txt` says where it is. If the page redirects to another origin, `robots.txt` and `llms.txt` are fetched again from there. The HTML is parsed with scripting disabled, as a crawler without JavaScript would see it. With `--render`, a headless Chrome loads the page at the same time, waits for the network to go idle (at most 5 s after the load event), and returns its DOM; the text check then reports the share of rendered words that are also in the raw HTML.
 
 ## Design decisions and tradeoffs
@@ -102,6 +107,7 @@ The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follo
 - **`--render` uses the Chrome you already have.** The binary drives it over the DevTools protocol with a 180-line built-in WebSocket client, so it gains no dependency; all of Chrome's traffic goes through a loopback proxy that applies the address guard. See [ADR 0006](docs/adr/0006-optional-rendered-comparison.md).
 - **The address guard sits on the socket**, after DNS, so redirects and changing DNS answers are covered. Behind an HTTP proxy the target is resolved and checked first, but the proxy resolves it again. See [ADR 0002](docs/adr/0002-address-guard-at-dial-time.md).
 - **Answer engines and training crawlers are scored apart**: blocking GPTBot is a policy choice, blocking OAI-SearchBot hides you from ChatGPT search. See [ADR 0003](docs/adr/0003-checks-weights-and-score.md).
+- **The playground runs the real audit, not a copy.** Go compiles to a 6 MB WebAssembly module (about 1.7 MB compressed); a reimplementation in JavaScript would be smaller but could drift from the binary. The Worker only fetches. See [ADR 0007](docs/adr/0007-playground-in-the-browser.md).
 - **One page per run.** It audits the URL you give, not the whole site.
 - **One runtime dependency**, `golang.org/x/net/html`. See [ADR 0001](docs/adr/0001-go-binary-ports-and-adapters.md) and [ADR 0005](docs/adr/0005-generated-numbers-and-releases.md).
 
@@ -117,6 +123,7 @@ The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follo
 
 ## When not to use this
 
+- To audit pages behind a login, on a non-standard port or on your own network in the playground. Its fetch endpoint only reaches public hosts on ports 80 and 443; run the binary for anything else.
 - To audit a whole site. It checks one URL per run; loop over your sitemap in a script if you need more.
 - For pages whose text is loaded from an API after the page loads, without `--render`. The heuristic cannot tell that text apart from no text, and will (correctly for most AI crawlers) score it low, but only `--render` measures what is missing.
 - As proof that a crawler respects your `robots.txt`. It checks what your rules say, not what crawlers do; your server logs answer that.
@@ -131,7 +138,7 @@ Bug reports and ideas are welcome in [issues](https://github.com/issamYahiaoui/a
 
 ## Development
 
-`make dev` serves a fixture site and audits it; `make lint typecheck test` is what CI runs. The fixture sites in [`testdata/sites`](testdata/sites) cover every check. `make demo` regenerates the GIF and the walkthrough from the VHS tapes in [`demo/`](demo) (needs `vhs`, `ttyd`, `ffmpeg`, `jq`).
+`make dev` serves a fixture site and audits it; `make lint typecheck test` is what CI runs (the site's Worker and its tests live in [`site/`](site) and need Node 22 with pnpm through `corepack enable`). `make e2e` builds the site and drives the playground in Chromium. The fixture sites in [`testdata/sites`](testdata/sites) cover every check. `make demo` regenerates the GIF and the walkthrough from the VHS tapes in [`demo/`](demo) (needs `vhs`, `ttyd`, `ffmpeg`, `jq`).
 
 ## License
 
