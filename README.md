@@ -120,9 +120,9 @@ The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follo
 > [!NOTE]
 > The crawler list changes as vendors add and rename bots. It is a plain Go slice in [`internal/domain/robots_check.go`](internal/domain/robots_check.go); a pull request is the update mechanism.
 
-## Roadmap
+## Contributing
 
-v1 milestones are in [`ROADMAP.md`](ROADMAP.md); what comes next is ranked in [`BACKLOG.md`](BACKLOG.md). Releases and their notes: [`CHANGELOG.md`](CHANGELOG.md).
+Bug reports and ideas are welcome in [issues](https://github.com/issamYahiaoui/ai-crawl-readiness/issues). Changes per release are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Development
 
