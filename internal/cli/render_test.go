@@ -33,7 +33,7 @@ func renderedCoverage(t *testing.T, site string) (int, domain.Result) {
 	return 0, domain.Result{}
 }
 
-// TestRenderedComparison is the backlog's acceptance check: with --render the
+// TestRenderedComparison checks the rendered comparison end to end: with --render the
 // spa-shell fixture reports under 10% and the good fixture over 90%.
 func TestRenderedComparison(t *testing.T) {
 	if _, err := chrome.Find(""); err != nil {
