@@ -36,6 +36,8 @@ type Stats struct {
 		SourceLines   int      `json:"source_lines"`
 		SourceFiles   int      `json:"source_files"`
 		TemplateLines int      `json:"template_lines"`
+		WebLines      int      `json:"web_lines"`
+		WebTestLines  int      `json:"web_test_lines"`
 		TestLines     int      `json:"test_lines"`
 		TestFiles     int      `json:"test_files"`
 		Tests         int      `json:"tests"`
@@ -145,6 +147,24 @@ func countLines(s *Stats) {
 			}
 		}
 	}
+	countWebLines(s)
+}
+
+// countWebLines counts the playground's browser script and the site Worker,
+// whose tests live in site/worker/test.
+func countWebLines(s *Stats) {
+	var langs []sccLanguage
+	out := run("go", "run", sccModule, "--by-file", "--format", "json", "--no-cocomo", "site/worker", "site/playground.js")
+	must(json.Unmarshal([]byte(out), &langs))
+	for _, lang := range langs {
+		for _, f := range lang.Files {
+			if strings.HasPrefix(filepath.ToSlash(f.Location), "site/worker/test/") {
+				s.Stable.WebTestLines += f.Code
+			} else {
+				s.Stable.WebLines += f.Code
+			}
+		}
+	}
 }
 
 var coverageTotal = regexp.MustCompile(`total:\s+\(statements\)\s+([0-9.]+)%`)
@@ -200,6 +220,8 @@ func render(s Stats, r results) string {
 	row := func(metric, value, how string) { fmt.Fprintf(&b, "| %s | %s | %s |\n", metric, value, how) }
 	row("Source", fmt.Sprintf("%d lines of Go in %d files, plus a %d-line HTML report template", st.SourceLines, st.SourceFiles, st.TemplateLines),
 		"`scc` code lines in `cmd/` and `internal/`, tests excluded")
+	row("Playground web code", fmt.Sprintf("%d lines of TypeScript and JavaScript, plus %d lines of tests", st.WebLines, st.WebTestLines),
+		"`scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js`")
 	row("Tests", fmt.Sprintf("%d lines of Go in %d files", st.TestLines, st.TestFiles), "`scc` code lines of `_test.go` files and `internal/testsite`")
 	row("Test count", fmt.Sprintf("%d", st.Tests), "passing tests and subtests in `go test -json ./...`")
 	row("Coverage", fmt.Sprintf("%.1f%% of statements", st.Coverage), "`go test -coverpkg=./internal/...`")
