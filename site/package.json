@@ -1,0 +1,37 @@
+{
+  "name": "open-door-site",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint . && prettier --check worker e2e eslint.config.js playwright.config.ts vitest.config.ts playground.js",
+    "format": "prettier --write worker e2e eslint.config.js playwright.config.ts vitest.config.ts playground.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2",
+    "wrangler": "4.170.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd"
+    ]
+  }
+}

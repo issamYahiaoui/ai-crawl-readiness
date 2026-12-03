@@ -4,4 +4,4 @@ site/dist
 assets
 docs
 demo
-node_modules
+**/node_modules
