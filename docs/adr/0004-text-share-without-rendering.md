@@ -15,4 +15,4 @@ Most AI crawlers do not execute JavaScript. The question is how much of a page's
 
 ## Consequences
 
-This is a heuristic: a server-rendered page that also ships a large hydration payload can warn although its text is all there, and the check cannot see text that is only fetched by JavaScript from an API. Comparing against a rendered page through an optional browser adapter is the first item in `BACKLOG.md`.
+This is a heuristic: a server-rendered page that also ships a large hydration payload can warn although its text is all there, and the check cannot see text that is only fetched by JavaScript from an API. Comparing against a rendered page through an optional browser adapter is a possible next step.

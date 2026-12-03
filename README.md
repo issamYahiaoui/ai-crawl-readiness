@@ -13,7 +13,7 @@ Can AI crawlers and answer engines actually read your site? One binary, one scor
 
 <img src="assets/demo.gif" alt="crawl-ready auditing a single-page app: it scores 40 out of 100 because crawlers without JavaScript see nine words, then exits with code 1 under --min-score 70." width="100%">
 
-[Walkthrough video (2 min, captioned)](docs/walkthrough.mp4) · [Still image](assets/demo.png) · Live site: deployed to Cloudflare by the release workflow at `https://open-door.<account>.workers.dev`, with the docs, this demo and sample reports.
+[Walkthrough video (2 min, captioned)](docs/walkthrough.mp4) · [Still image](assets/demo.png) · Live site: [open-door.mr-issam-yahiaoui.workers.dev](https://open-door.mr-issam-yahiaoui.workers.dev), with the docs, this demo and sample reports.
 
 ## Quickstart
 
@@ -120,9 +120,9 @@ The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follo
 > [!NOTE]
 > The crawler list changes as vendors add and rename bots. It is a plain Go slice in [`internal/domain/robots_check.go`](internal/domain/robots_check.go); a pull request is the update mechanism.
 
-## Roadmap
+## Contributing
 
-v1 milestones are in [`ROADMAP.md`](ROADMAP.md); what comes next is ranked in [`BACKLOG.md`](BACKLOG.md). Releases and their notes: [`CHANGELOG.md`](CHANGELOG.md).
+Bug reports and ideas are welcome in [issues](https://github.com/issamYahiaoui/ai-crawl-readiness/issues). Changes per release are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Development
 
