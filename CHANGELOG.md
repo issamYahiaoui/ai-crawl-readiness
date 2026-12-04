@@ -1,5 +1,17 @@
 # Changelog
 
+# [0.3.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.2.1...v0.3.0) (2026-12-04)
+
+### Bug Fixes
+
+* **assets:** grey logo, banner, social preview and demo terminal theme ([42cca3f](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/42cca3f697ec2a7d99815f35638378a546798fed))
+
+### Features
+
+* **report:** black and white HTML report with a light theme switch ([92c953f](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/92c953fa917854d3b327849290a9cfef0a92decf))
+* **site:** add the shared black and white stylesheet, script and fonts ([8325143](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/8325143062513e27288b44adcb72ab48c8256cbc))
+* **site:** restyle the home page, playground and 404 in black and white ([83ceb76](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/83ceb7652aff8d11e7fdd8b6a1f7ec266253942f))
+
 ## [0.2.1](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.2.0...v0.2.1) (2026-12-03)
 
 ### Bug Fixes
