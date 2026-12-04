@@ -7,8 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "lint": "eslint . && prettier --check worker e2e eslint.config.js playwright.config.ts vitest.config.ts playground.js",
-    "format": "prettier --write worker e2e eslint.config.js playwright.config.ts vitest.config.ts playground.js",
+    "lint": "eslint . && prettier --check worker e2e test eslint.config.js playwright.config.ts vitest.config.ts playground.js site.js",
+    "format": "prettier --write worker e2e test eslint.config.js playwright.config.ts vitest.config.ts playground.js site.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test"

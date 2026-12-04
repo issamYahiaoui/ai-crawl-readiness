@@ -6,7 +6,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
-    files: ["playground.js"],
+    files: ["playground.js", "site.js"],
     languageOptions: {
       globals: {
         window: "readonly",

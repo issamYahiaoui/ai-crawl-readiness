@@ -6,60 +6,93 @@
 <title>Playground · Open Door</title>
 <meta name="description" content="Run the crawl-ready audit in your browser: paste a page and its robots.txt, or audit a live URL, and see the score and the evidence for every check.">
 <meta property="og:image" content="/social.png">
-<link rel="icon" href="/logo-light.svg" type="image/svg+xml">
+<link rel="icon" href="/logo-dark.svg" type="image/svg+xml">
+<script>try { if (localStorage.theme === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+<link rel="preload" href="/fonts/outfit-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/dm-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/ink.css">
 <link rel="stylesheet" href="/site.css">
 <link rel="preload" href="/playground/crawl-ready.wasm" as="fetch" type="application/wasm" crossorigin>
 </head>
 <body>
-<main>
-<header>
-  <picture><source srcset="/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="/logo-light.svg" alt=""></picture>
-  <h1>Open Door playground</h1>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">Open Door</a>
+    <nav aria-label="Links">
+      <a data-keep href="https://agent-stack.mr-issam-yahiaoui.workers.dev">All projects</a>
+      <a data-keep href="https://github.com/issamYahiaoui/ai-crawl-readiness">GitHub</a>
+    </nav>
+    <button class="theme" type="button" aria-label="Light theme"></button>
+  </div>
 </header>
-<p class="lead">The crawl-ready audit, compiled to WebAssembly and running in this page. Pick an example, edit it, or audit a live URL.</p>
-<p class="note"><a href="/">About crawl-ready</a> · <a href="https://github.com/issamYahiaoui/ai-crawl-readiness">Source on GitHub</a> · <span id="engine">loading the audit…</span></p>
 
-<div class="presets" role="group" aria-label="Examples">
-  <button type="button" data-preset="good" aria-pressed="true">Well-built page</button>
-  <button type="button" data-preset="spa-shell" aria-pressed="false">JavaScript-only shell</button>
-  <button type="button" data-preset="blocked" aria-pressed="false">robots.txt blocks AI crawlers</button>
-  <button type="button" data-preset="live" aria-pressed="false">Live URL</button>
-</div>
-
-<form id="audit" novalidate>
-  <fieldset>
-    <legend>What to audit</legend>
-    <label class="inline"><input type="radio" name="mode" value="paste" checked> Paste HTML and robots.txt</label>
-    <label class="inline"><input type="radio" name="mode" value="url"> A live URL</label>
-  </fieldset>
-
-  <div id="paste-fields">
-    <label for="page-url">Page URL</label>
-    <input id="page-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/">
-    <p class="hint">Where the page would live. robots.txt rules are matched against its path.</p>
-    <label for="html">HTML of the page</label>
-    <textarea id="html" spellcheck="false" autocomplete="off"></textarea>
-    <label for="robots">robots.txt <span class="hint">(optional)</span></label>
-    <textarea id="robots" class="short" spellcheck="false" autocomplete="off"></textarea>
-    <p class="hint">Pasted text stays in your browser. llms.txt and the sitemap are not pasted, so those two checks report them as missing.</p>
+<main id="main" class="wrap">
+<section class="section">
+  <div class="head">
+    <h1>Playground</h1>
+    <p class="lead">The crawl-ready audit, compiled to WebAssembly and running in this page. Pick an example, edit it, or audit a live URL.</p>
   </div>
+  <p class="meta" id="engine">Loading the audit…</p>
+</section>
 
-  <div id="url-fields" hidden>
-    <label for="url">URL</label>
-    <input id="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your.site/">
-    <p class="hint">The audit runs in your browser; this site's server fetches the page, robots.txt, llms.txt and the sitemap for it, because a browser cannot read other sites directly. It refuses private and internal addresses, caps size and time, limits how often you can ask, and stores nothing.</p>
+<section class="section">
+  <div class="play">
+    <form id="audit" class="stack" novalidate>
+      <div class="chips" role="group" aria-label="Examples">
+        <button class="chip" type="button" data-preset="good" aria-pressed="true">Well-built page</button>
+        <button class="chip" type="button" data-preset="spa-shell" aria-pressed="false">JavaScript-only shell</button>
+        <button class="chip" type="button" data-preset="blocked" aria-pressed="false">robots.txt blocks AI crawlers</button>
+        <button class="chip" type="button" data-preset="live" aria-pressed="false">Live URL</button>
+      </div>
+
+      <fieldset class="modes">
+        <legend>What to audit</legend>
+        <label><input type="radio" name="mode" value="paste" checked> Paste HTML and robots.txt</label>
+        <label><input type="radio" name="mode" value="url"> A live URL</label>
+      </fieldset>
+
+      <div id="paste-fields" class="stack">
+        <div class="field">
+          <label for="page-url">Page URL</label>
+          <input class="input" id="page-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/" aria-describedby="page-url-hint">
+          <p class="meta" id="page-url-hint">Where the page would live. robots.txt rules are matched against its path.</p>
+        </div>
+        <div class="field">
+          <label for="html">HTML of the page</label>
+          <textarea class="textarea" id="html" spellcheck="false" autocomplete="off"></textarea>
+        </div>
+        <div class="field">
+          <label for="robots">robots.txt (optional)</label>
+          <textarea class="textarea short" id="robots" spellcheck="false" autocomplete="off" aria-describedby="robots-hint"></textarea>
+          <p class="meta" id="robots-hint">Pasted text stays in your browser. llms.txt and the sitemap are not pasted, so those two checks report them as missing.</p>
+        </div>
+      </div>
+
+      <div id="url-fields" class="field" hidden>
+        <label for="url">URL</label>
+        <input class="input" id="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your.site/" aria-describedby="url-hint">
+        <p class="meta" id="url-hint">The audit runs in your browser; this site's server fetches the page, robots.txt, llms.txt and the sitemap for it, because a browser cannot read other sites directly. It refuses private and internal addresses, caps size and time, limits how often you can ask, and stores nothing.</p>
+      </div>
+
+      <p class="actions">
+        <button class="btn" type="submit" id="run" disabled>Audit</button>
+        <span class="meta" id="state" role="status"></span>
+      </p>
+    </form>
+
+    <section class="result" id="result" aria-live="polite" hidden></section>
   </div>
-
-  <div class="actions">
-    <button class="primary" type="submit" id="run" disabled>Audit</button>
-    <span class="note" id="state" role="status"></span>
-  </div>
-</form>
-
-<section class="result" id="result" aria-live="polite" hidden></section>
-
-<footer>Nothing you type is stored or logged, and there are no analytics. <a href="https://github.com/issamYahiaoui/ai-crawl-readiness">MIT licence</a>.</footer>
+</section>
 </main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Nothing you type is stored or logged, and there are no analytics.</span>
+    <span><a href="/">About crawl-ready</a> · MIT licence</span>
+  </div>
+</footer>
+<script src="/ink.js"></script>
 <script src="/playground/wasm_exec.js"></script>
 <script src="/playground/playground.js"></script>
 </body>

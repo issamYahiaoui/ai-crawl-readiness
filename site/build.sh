@@ -22,7 +22,8 @@ done
 version=$(bin/crawl-ready --version)
 updated=$(date -u +%Y-%m-%d)
 sed -e "s|{{VERSION}}|$version|g" -e "s|{{UPDATED}}|$updated|g" site/index.html > "$dist/index.html"
-cp site/404.html site/site.css site/playground.html "$dist/"
+cp site/404.html site/site.css site/site.js site/ink.css site/ink.js site/playground.html "$dist/"
+cp -r site/fonts "$dist/fonts"
 
 # Playground: the audit as WebAssembly, Go's loader, the page script and the
 # presets, taken from the fixture sites the tests use.

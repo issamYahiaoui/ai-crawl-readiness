@@ -1,4 +1,34 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found · Open Door</title>
-<link rel="stylesheet" href="/site.css"></head>
-<body><main><h1>Not found</h1><p><a href="/">Back to Open Door</a> · <a href="/playground">Try the playground</a></p></main></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not found · Open Door</title>
+<link rel="icon" href="/logo-dark.svg" type="image/svg+xml">
+<script>try { if (localStorage.theme === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+<link rel="stylesheet" href="/ink.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">Open Door</a>
+    <nav aria-label="Links">
+      <a data-keep href="https://agent-stack.mr-issam-yahiaoui.workers.dev">All projects</a>
+      <a data-keep href="https://github.com/issamYahiaoui/ai-crawl-readiness">GitHub</a>
+    </nav>
+    <button class="theme" type="button" aria-label="Light theme"></button>
+  </div>
+</header>
+<main id="main" class="wrap">
+<section class="section">
+  <div class="head">
+    <h1>Not found</h1>
+    <p class="lead">There is no page at this address.</p>
+  </div>
+  <p class="actions"><a class="btn" href="/">Back to Open Door</a> <a class="btn outline" href="/playground">Try the playground</a></p>
+</section>
+</main>
+<script src="/ink.js"></script>
+</body>
+</html>

@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test";
 
 test("opens with the default example audited", async ({ page }) => {
   await page.goto("/playground");
-  await expect(page.locator("#engine")).toContainText("running open-door/");
+  await expect(page.locator("#engine")).toContainText("Audit engine open-door/");
   await expect(page.locator("#score")).toHaveText(/^\d+$/);
-  await expect(page.locator('[data-check="text-without-js"] .status')).toHaveText("pass");
-  await expect(page.locator('[data-check="robots-answer-engines"] .status')).toHaveText("pass");
+  await expect(page.locator('[data-check="text-without-js"] .state')).toHaveText("pass");
+  await expect(page.locator('[data-check="robots-answer-engines"] .state')).toHaveText("pass");
 });
 
 test("audits edited input", async ({ page }) => {
@@ -19,8 +19,8 @@ test("audits edited input", async ({ page }) => {
     );
   await page.locator("#robots").fill("User-agent: *\nDisallow: /\n");
   await page.getByRole("button", { name: "Audit" }).click();
-  await expect(page.locator('[data-check="text-without-js"] .status')).toHaveText("fail");
-  await expect(page.locator('[data-check="robots-answer-engines"] .status')).toHaveText("fail");
+  await expect(page.locator('[data-check="text-without-js"] .state')).toHaveText("fail");
+  await expect(page.locator('[data-check="robots-answer-engines"] .state')).toHaveText("fail");
   expect(Number(await page.locator("#score").textContent())).toBeLessThan(before);
 });
 
@@ -39,7 +39,7 @@ test("shows a readable error and works by keyboard", async ({ page }) => {
 test("switches presets", async ({ page }) => {
   await page.goto("/playground");
   await page.getByRole("button", { name: "JavaScript-only shell" }).click();
-  await expect(page.locator('[data-check="text-without-js"] .status')).toHaveText("fail");
+  await expect(page.locator('[data-check="text-without-js"] .state')).toHaveText("fail");
   await page.getByRole("button", { name: "Live URL" }).click();
   await expect(page.locator("#url")).toHaveValue("https://example.com/");
 });
@@ -62,7 +62,7 @@ test.describe("live site", () => {
     await page.getByRole("button", { name: "Live URL" }).click();
     await page.getByRole("button", { name: "Audit" }).click();
     await expect(page.locator("#result")).toContainText("https://example.com/");
-    await expect(page.locator('[data-check="page-access"] .status')).toHaveText("pass");
+    await expect(page.locator('[data-check="page-access"] .state')).toHaveText("pass");
   });
 
   test("refuses a private address", async ({ page }) => {
