@@ -3,7 +3,7 @@ description: Score how well AI crawlers and answer engines can read a page, and 
 author: issamYahiaoui
 branding:
   icon: log-in
-  color: green
+  color: gray-dark
 
 inputs:
   url:

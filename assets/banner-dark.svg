@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320">
-  <rect width="1280" height="320" fill="#141413"/>
-  <g transform="translate(96 88) scale(6)" fill="none" stroke="#5eead4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+  <rect width="1280" height="320" fill="#0a0a0a"/>
+  <g transform="translate(96 88) scale(6)" fill="none" stroke="#f5f5f5" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M4 21h16"/>
     <path d="M6 21V3h12v18"/>
     <path d="M6 3l7 2.5V21"/>
     <path d="M10.5 12.5v1"/>
   </g>
-  <text x="300" y="150" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="72" font-weight="700" fill="#ecebe6">Open Door</text>
-  <text x="302" y="206" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="28" fill="#a3a29b">Can AI crawlers and answer engines actually read your site?</text>
-  <text x="302" y="248" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" fill="#5eead4">crawl-ready https://your.site --min-score 70</text>
+  <text x="300" y="150" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="72" font-weight="700" fill="#f5f5f5">Open Door</text>
+  <text x="302" y="206" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="28" fill="#bdbdbd">Can AI crawlers and answer engines actually read your site?</text>
+  <text x="302" y="248" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="24" fill="#f5f5f5">crawl-ready https://your.site --min-score 70</text>
 </svg>
