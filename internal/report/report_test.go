@@ -65,4 +65,7 @@ func TestHTMLEscapes(t *testing.T) {
 	if !strings.Contains(out, `class="score fail"`) || !strings.Contains(out, "2026-01-02 03:04:05 UTC") {
 		t.Error("score band or timestamp missing")
 	}
+	if strings.Contains(out, "<link") || strings.Contains(out, " src=") {
+		t.Error("the report must not load anything from outside the file")
+	}
 }
