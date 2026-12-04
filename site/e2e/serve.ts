@@ -12,6 +12,10 @@ const types: Record<string, string> = {
   ".json": "application/json",
   ".wasm": "application/wasm",
   ".svg": "image/svg+xml",
+  ".woff2": "font/woff2",
+  ".gif": "image/gif",
+  ".png": "image/png",
+  ".mp4": "video/mp4",
 };
 
 createServer(async (req, res) => {
@@ -27,5 +31,6 @@ createServer(async (req, res) => {
       // try the next candidate
     }
   }
-  res.writeHead(404).end("not found");
+  const page = await readFile(join(root, "404.html")).catch(() => "not found");
+  res.writeHead(404, { "content-type": types[".html"] }).end(page);
 }).listen(8099, "127.0.0.1");

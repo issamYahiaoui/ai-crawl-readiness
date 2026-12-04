@@ -5,7 +5,7 @@ Set FontSize 15
 Set Width 1100
 Set Height 820
 Set Padding 20
-Set Theme "Catppuccin Mocha"
+Set Theme { "name": "Ink", "black": "#0a0a0a", "red": "#f5f5f5", "green": "#d6d6d6", "yellow": "#e8e8e8", "blue": "#bdbdbd", "magenta": "#bdbdbd", "cyan": "#bdbdbd", "white": "#f5f5f5", "brightBlack": "#9a9a9a", "brightRed": "#ffffff", "brightGreen": "#e0e0e0", "brightYellow": "#eeeeee", "brightBlue": "#cccccc", "brightMagenta": "#cccccc", "brightCyan": "#cccccc", "brightWhite": "#ffffff", "background": "#0a0a0a", "foreground": "#d6d6d6", "selection": "#2e2e2e", "cursor": "#f5f5f5" }
 Set TypingSpeed 35ms
 
 Hide

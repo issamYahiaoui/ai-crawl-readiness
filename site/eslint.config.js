@@ -2,11 +2,11 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "node_modules/", "test-results/", "playwright-report/"] },
+  { ignores: ["dist/", "node_modules/", "test-results/", "playwright-report/", "ink.js"] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
-    files: ["playground.js"],
+    files: ["playground.js", "site.js"],
     languageOptions: {
       globals: {
         window: "readonly",

@@ -49,12 +49,12 @@ A full audit (page, `robots.txt`, `llms.txt` and sitemap: four requests, three o
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2521 lines of Go in 26 files, plus a 57-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
-| Playground web code | 483 lines of TypeScript and JavaScript, plus 286 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
-| Tests | 1545 lines of Go in 17 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Source | 2521 lines of Go in 26 files, plus a 90-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Playground web code | 507 lines of TypeScript and JavaScript, plus 286 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
+| Tests | 1548 lines of Go in 17 files | `scc` code lines of `_test.go` files and `internal/testsite` |
 | Test count | 91 | passing tests and subtests in `go test -json ./...` |
 | Coverage | 90.7% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 6.1 s | `go test -count=1 ./...`, on the machine below |
+| Test suite wall time | 4.1 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 9.1 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
 | Time per site, overhead (no added latency) | p50 0.67 ms, p95 1.62 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
@@ -108,6 +108,7 @@ The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follo
 - **The address guard sits on the socket**, after DNS, so redirects and changing DNS answers are covered. Behind an HTTP proxy the target is resolved and checked first, but the proxy resolves it again. See [ADR 0002](docs/adr/0002-address-guard-at-dial-time.md).
 - **Answer engines and training crawlers are scored apart**: blocking GPTBot is a policy choice, blocking OAI-SearchBot hides you from ChatGPT search. See [ADR 0003](docs/adr/0003-checks-weights-and-score.md).
 - **The playground runs the real audit, not a copy.** Go compiles to a 6 MB WebAssembly module (about 1.7 MB compressed); a reimplementation in JavaScript would be smaller but could drift from the binary. The Worker only fetches. See [ADR 0007](docs/adr/0007-playground-in-the-browser.md).
+- **Status is a shape and a word, never a colour.** The site, the playground and the HTML report use only black, white and grey, dark by default with a switch to light: a filled dot passes, a half-filled dot warns, a diamond fails. Nothing depends on telling colours apart. The stylesheet, script and fonts in `site/` (`ink.css`, `ink.js`, `fonts/`) are shared with sibling projects and kept unchanged; Open Door's own rules are in `site/site.css`.
 - **One page per run.** It audits the URL you give, not the whole site.
 - **One runtime dependency**, `golang.org/x/net/html`. See [ADR 0001](docs/adr/0001-go-binary-ports-and-adapters.md) and [ADR 0005](docs/adr/0005-generated-numbers-and-releases.md).
 

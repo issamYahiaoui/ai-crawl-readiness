@@ -59,43 +59,73 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-function render(out) {
-  result.hidden = false;
-  result.replaceChildren();
-  if (out.error) {
-    result.append(el("h2", {}, "Could not audit"), el("p", { class: "error", role: "alert" }, out.error));
-    return;
-  }
-  const r = out.report;
-  const counts = { pass: 0, warn: 0, fail: 0 };
-  for (const c of r.checks) counts[c.status]++;
-  result.append(
-    el("h2", {}, "Result"),
-    el(
-      "p",
-      { class: "score" },
-      el("strong", { id: "score" }, String(r.score)),
-      el("span", {}, `out of 100 · ${counts.pass} pass, ${counts.warn} warn, ${counts.fail} fail`),
-    ),
-    el("p", { class: "note" }, `${r.final_url} · ${r.tool} · ${r.duration_ms} ms`),
-  );
+// A state is a shape and a word; the word is the audit's own status.
+const STATE = { pass: "ok", warn: "warn", fail: "fail" };
+
+function heading(title, ...intro) {
+  return el("div", { class: "head" }, el("h2", {}, title), ...intro);
+}
+
+function block(caption, ...children) {
+  return el("figure", { class: "block" }, el("figcaption", {}, caption), ...children);
+}
+
+function checksTable(checks) {
   const tbody = el("tbody");
-  for (const c of r.checks) {
+  for (const c of checks) {
     const evidence = el("ul");
     for (const e of c.evidence) evidence.append(el("li", {}, e));
     tbody.append(
       el(
         "tr",
         { "data-check": c.id },
-        el("td", {}, el("span", { class: `status ${c.status}` }, c.status)),
+        el("td", {}, el("span", { class: `state ${STATE[c.status]}` }, c.status)),
         el("td", {}, el("strong", {}, c.title), el("div", {}, c.summary), evidence),
-        el("td", {}, String(c.weight)),
+        el("td", { class: "num" }, String(c.weight)),
       ),
     );
   }
-  const head = el("tr", {}, el("th", { scope: "col" }, "Status"), el("th", { scope: "col" }, "Check and evidence"));
-  head.append(el("th", { scope: "col" }, "Weight"));
-  result.append(el("div", { class: "table-wrap" }, el("table", {}, el("thead", {}, head), tbody)));
+  const head = el(
+    "tr",
+    {},
+    el("th", { scope: "col" }, "Status"),
+    el("th", { scope: "col" }, "Check and evidence"),
+    el("th", { scope: "col", class: "num" }, "Weight"),
+  );
+  const table = el("table", { class: "data" }, el("thead", {}, head), tbody);
+  return { table, figure: block("Checks", el("div", { class: "scroll full" }, table)) };
+}
+
+function render(out) {
+  result.hidden = false;
+  result.replaceChildren();
+  if (out.error) {
+    result.append(heading("Could not audit"), el("p", { class: "out error", role: "alert" }, out.error));
+    return;
+  }
+  const r = out.report;
+  const counts = { pass: 0, warn: 0, fail: 0 };
+  for (const c of r.checks) counts[c.status]++;
+  const states = el("p", { class: "states" });
+  for (const status of ["pass", "warn", "fail"]) {
+    states.append(el("span", { class: `state ${STATE[status]}` }, `${counts[status]} ${status}`));
+  }
+  const checks = checksTable(r.checks);
+  const json = el("pre", {});
+  result.append(
+    heading(
+      "Result",
+      el("p", { class: "score" }, el("strong", { id: "score" }, String(r.score)), el("span", {}, "out of 100")),
+    ),
+    states,
+    el("p", { class: "meta" }, `${r.final_url} · ${r.tool} · ${r.duration_ms} ms`),
+    checks.figure,
+    block("report.json", json),
+  );
+  // ink.js adds sorting to the table and turns the report into a folding tree.
+  globalThis.ink?.table(checks.table);
+  if (globalThis.ink) globalThis.ink.json(json, r);
+  else json.textContent = JSON.stringify(r, null, 2);
 }
 
 async function audit() {
@@ -140,11 +170,11 @@ async function start() {
     const go = new Go();
     const { instance } = await WebAssembly.instantiate(await wasm.arrayBuffer(), go.importObject);
     go.run(instance);
-    $("engine").textContent = `running ${globalThis.openDoor.version} in your browser`;
+    $("engine").textContent = `Audit engine ${globalThis.openDoor.version}, running in your browser.`;
     run.disabled = false;
     await audit();
   } catch (err) {
-    $("engine").textContent = "the audit could not load";
+    $("engine").textContent = "The audit could not load.";
     render({ error: `The audit could not load in this browser: ${err}` });
   }
 }
