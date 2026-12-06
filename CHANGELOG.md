@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.1](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.3.0...v0.3.1) (2026-12-06)
+
+### Bug Fixes
+
+* take the shared stylesheet with the violet accent ([7b9cef8](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/7b9cef8bf0e5aa75be4ba3f43fc28133c5cb2239))
+
 # [0.3.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.2.1...v0.3.0) (2026-12-04)
 
 ### Bug Fixes
