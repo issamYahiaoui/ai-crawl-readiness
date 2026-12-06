@@ -21,8 +21,12 @@ const files = [
 const HEX = /(?:#|%23)([0-9a-f]{6}|[0-9a-f]{3})\b/gi;
 const FUNCTION = /\b(rgba?|hsla?)\(([^)]*)\)/gi;
 
+// The design system's one accent (violet: primary button, current nav item, focus ring) is the only hue allowed.
+const ACCENT = new Set(["a78bfa", "c4b5fd", "6d28d9", "5b21b6"]);
+
 function hexIsGrey(hex: string): boolean {
   const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+  if (ACCENT.has(full.toLowerCase())) return true;
   const [r, g, b] = [0, 2, 4].map((i) => full.slice(i, i + 2));
   return r === g && g === b;
 }
