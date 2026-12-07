@@ -4,87 +4,59 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open Door report: {{.URL}}</title>
+<script>try { if (localStorage.theme === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
 <style>
-/* Black, white and grey. Dark by default; the switch in the header turns the page light
-   with no script, so the report stays script-free. */
-:root { --page:#0a0a0a; --fill:#141414; --fill-2:#212121; --line:#2e2e2e; --line-strong:#757575;
-  --ink:#f5f5f5; --ink-secondary:#bdbdbd; --ink-meta:#9a9a9a; color-scheme:dark;
-  --display:"Outfit",system-ui,sans-serif; --sans:"DM Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace; }
-:root:has(.theme:checked) { --page:#ffffff; --fill:#f7f7f7; --fill-2:#eeeeee; --line:#e0e0e0; --line-strong:#858585;
-  --ink:#111111; --ink-secondary:#454545; --ink-meta:#666666; color-scheme:light; }
-*, *::before, *::after { box-sizing:border-box; }
-body { margin:0; background:var(--page); color:var(--ink); font:400 16px/1.55 var(--sans); -webkit-font-smoothing:antialiased; }
-h1, h2, p { margin:0; }
-h1, h2 { font-family:var(--display); font-weight:500; }
-a { color:inherit; text-underline-offset:3px; text-decoration-color:var(--line-strong); }
-:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
-.wrap { max-width:880px; margin-inline:auto; padding-inline:16px; }
-.top { border-bottom:1px solid var(--line); }
-.top .wrap { display:flex; align-items:center; gap:8px; min-height:72px; }
-.brand { margin-inline-end:auto; font:600 20px/1 var(--display); letter-spacing:-0.02em; }
-.top a, .theme { display:inline-flex; align-items:center; min-height:44px; padding:0 14px; border:0; border-radius:32px;
-  background:none; color:var(--ink); font:500 15px/1 var(--sans); text-decoration:none; cursor:pointer; }
-.top a:hover, .theme:hover { background:var(--fill-2); }
-.theme { width:44px; height:44px; margin:0 -12px 0 0; padding:0; justify-content:center; appearance:none; -webkit-appearance:none; }
-.theme::before { content:""; width:20px; height:20px; background:currentColor; -webkit-mask:var(--face) center / contain no-repeat; mask:var(--face) center / contain no-repeat;
-  --face:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4'/%3E%3C/svg%3E"); }
-.theme:checked::before { --face:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round'%3E%3Cpath d='M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z'/%3E%3C/svg%3E"); }
-main { padding-block:40px 0; }
-.summary-head { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-end; justify-content:space-between; }
-h1 { font-size:32px; line-height:1.1; letter-spacing:-0.03em; }
-.url { margin-top:12px; color:var(--ink-secondary); overflow-wrap:anywhere; }
-.score { font:500 60px/1 var(--display); letter-spacing:-0.03em; text-align:end; }
-.score small { font:400 16px/1 var(--sans); letter-spacing:0; color:var(--ink-meta); }
-.counts { display:flex; flex-wrap:wrap; gap:8px 24px; margin-top:12px; }
-.checks { display:grid; gap:12px; margin-top:40px; }
-.check { padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--fill); }
-.check h2 { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; font-size:18px; line-height:1.3; }
-.weight { margin-inline-start:auto; color:var(--ink-meta); font:400 13px/1.4 var(--mono); }
-.check p { margin-top:8px; color:var(--ink-secondary); }
-ul { display:grid; gap:4px; margin:8px 0 0; padding-inline-start:18px; color:var(--ink-secondary); font-size:13px; }
-li { overflow-wrap:anywhere; }
-/* A state is a shape and a word: a filled dot passes, a half-filled one warns, a diamond fails. */
-.state { display:inline-flex; align-items:center; gap:8px; font:500 14px/1.4 var(--sans); }
-.state::before { content:""; flex:none; width:10px; height:10px; border:2px solid var(--ink); border-radius:50%; }
-.state.pass::before { background:var(--ink); }
-.state.warn::before { background:linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
-.state.fail::before { border-radius:0; transform:rotate(45deg); }
-@media (max-width:600px) { .score { text-align:start; } }
-footer { margin-top:60px; padding-block:32px; border-top:1px solid var(--line); color:var(--ink-meta); font-size:14px; }
+{{.CSS}}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
     <span class="brand">Open Door</span>
-    <a href="https://github.com/issamYahiaoui/ai-crawl-readiness">GitHub</a>
-    <input class="theme" type="checkbox" aria-label="Light theme">
+    <nav aria-label="Links">
+      <a data-keep href="https://agent-stack.mr-issam-yahiaoui.workers.dev">All projects</a>
+      <a data-keep href="https://github.com/issamYahiaoui/ai-crawl-readiness">GitHub</a>
+    </nav>
+    <button class="theme" type="button" aria-label="Light theme" hidden></button>
   </div>
 </header>
-<main class="wrap">
-<div class="summary-head">
-  <div>
+
+<main id="main" class="wrap">
+<section class="section">
+  <div class="head">
     <h1>Report</h1>
-    <p class="url">{{.URL}}{{if and .FinalURL (ne .FinalURL .URL)}} → {{.FinalURL}}{{end}}</p>
+    <p class="lead url">{{.URL}}{{if and .FinalURL (ne .FinalURL .URL)}} → {{.FinalURL}}{{end}}</p>
   </div>
-  <div>
-    <div class="score {{band .Score}}">{{.Score}}<small> / 100</small></div>
-    <p class="counts"><span class="state pass">{{.Pass}} pass</span><span class="state warn">{{.Warn}} warn</span><span class="state fail">{{.Fail}} fail</span></p>
+  <div class="stack">
+    <p class="score {{band .Score}}"><strong>{{.Score}}</strong><span>out of 100</span></p>
+    <p class="states"><span class="state ok">{{.Pass}} pass</span><span class="state warn">{{.Warn}} warn</span><span class="state fail">{{.Fail}} fail</span></p>
   </div>
-</div>
-<div class="checks">
-{{range .Checks}}
-<section class="check" id="{{.ID}}">
-  <h2><span class="state {{.Status}}">{{.Status}}</span> {{.Title}} <span class="weight">weight {{.Weight}}</span></h2>
-  <p>{{.Summary}}</p>
-  {{if .Evidence}}<ul>{{range .Evidence}}<li>{{.}}</li>{{end}}</ul>{{end}}
+  <figure class="block">
+    <figcaption>Checks</figcaption>
+    <div class="scroll full">
+      <table class="data">
+        <thead><tr><th scope="col">Status</th><th scope="col">Check</th><th scope="col" class="num">Weight</th></tr></thead>
+        <tbody>
+{{- range .Checks}}
+          <tr id="{{.ID}}"><td><span class="state {{state .Status}}">{{.Status}}</span></td><td><strong>{{.Title}}</strong><div>{{.Summary}}</div>{{if .Evidence}}<ul>{{range .Evidence}}<li>{{.}}</li>{{end}}</ul>{{end}}</td><td class="num">{{.Weight}}</td></tr>
+{{- end}}
+        </tbody>
+      </table>
+    </div>
+  </figure>
+  <p class="text">A pass earns a check's full weight, a warn half of it and a fail nothing, so the score reads as a percentage. <a href="https://github.com/issamYahiaoui/ai-crawl-readiness#what-it-checks">How the checks work</a>.</p>
 </section>
-{{end}}
-</div>
 </main>
-<footer>
-  <div class="wrap">Generated by {{.Tool}} at {{.StartedAt.Format "2006-01-02 15:04:05 UTC"}} in {{.DurationMS}} ms. A pass earns a check's full weight, a warn half of it, a fail nothing.
-  <a href="https://github.com/issamYahiaoui/ai-crawl-readiness">How the checks work</a>.</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Generated by {{.Tool}} at <time datetime="{{.StartedAt.Format "2006-01-02T15:04:05Z"}}">{{.StartedAt.Format "2006-01-02 15:04:05 UTC"}}</time> in {{.DurationMS}} ms</span>
+    <span><a href="https://github.com/issamYahiaoui/ai-crawl-readiness">Source on GitHub</a> · MIT licence</span>
+  </div>
 </footer>
+<script>
+{{.JS}}
+</script>
 </body>
 </html>

@@ -113,8 +113,11 @@ func TestTextAndHTMLReports(t *testing.T) {
 			t.Errorf("HTML report lacks %q", want)
 		}
 	}
-	if strings.Contains(string(page), "<script") || strings.Contains(string(page), "http-equiv") {
-		t.Error("HTML report must be self-contained and script-free")
+	// Scripts are inline only, and the theme button stays hidden until one runs, so the
+	// page loads nothing and reads in full without them.
+	if strings.Contains(string(page), "<script src") || strings.Contains(string(page), "http-equiv") ||
+		!strings.Contains(string(page), `aria-label="Light theme" hidden>`) {
+		t.Error("HTML report must be self-contained and readable without script")
 	}
 	if raw, err := os.ReadFile(jsonPath); err != nil || !json.Valid(raw) {
 		t.Errorf("JSON report invalid: %v", err)

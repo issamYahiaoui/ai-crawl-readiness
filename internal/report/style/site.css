@@ -1,0 +1,46 @@
+/* Open Door's own rules on top of ink.css. Every colour is one of its tokens. */
+
+/* One column a little narrower than the default, so text and tables stay readable. */
+.wrap { max-width: 1040px; }
+
+/* Page rhythm: a section starts 88px after the last one, its heading sits 12px
+   above its intro, and the content follows 24px below that. */
+main { padding-block: 60px 0; }
+.section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.section + .section { margin-top: 88px; }
+.head { display: grid; gap: 12px; }
+.head > p { max-width: 68ch; color: var(--ink-secondary); }
+.text { max-width: 68ch; color: var(--ink-secondary); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+.media { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-tile); background: var(--fill); }
+
+/* The animated demo: still under reduced motion, and a pause button otherwise. */
+.demo { position: relative; }
+.demo .icon { position: absolute; inset-inline-end: 12px; inset-block-end: 12px; }
+.icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--page); color: var(--ink); cursor: pointer; }
+.icon:hover { background: var(--fill-2); }
+.icon::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--face) center / contain no-repeat; mask: var(--face) center / contain no-repeat; }
+.icon.pause { --face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 2h3v12H4zM9 2h3v12H9z'/%3E%3C/svg%3E"); }
+.icon.play { --face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 2l10 6-10 6z'/%3E%3C/svg%3E"); }
+
+/* A table of checks: the evidence sits under each check's summary. */
+.block .scroll.full { max-height: none; }
+.data td ul { display: grid; gap: 4px; margin: 8px 0 0; padding-inline-start: 18px; color: var(--ink-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.data td strong { font-weight: 500; }
+.data td > div { overflow-wrap: anywhere; }
+/* Names stay on one line where there is room; on a phone they wrap so the table fits its block. */
+@media (min-width: 600px) { .data td:first-child { white-space: nowrap; } }
+
+/* Playground */
+.modes { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; border: 0; }
+.modes legend { margin-bottom: 8px; padding: 0; font-size: 14px; font-weight: 500; }
+.modes label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
+.modes input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.textarea.short { min-height: 96px; }
+.score { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+.score strong { font: 500 60px/1 var(--font-display); letter-spacing: -0.03em; }
+.result { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start; }
+.result > .head > h2 { font-size: 26px; }
+
+[hidden] { display: none !important; }

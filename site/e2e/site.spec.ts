@@ -8,9 +8,10 @@ interface Measured {
   gaps: number[];
   heads: number[];
   overflow: number;
+  tables: number[];
 }
 
-for (const path of ["/", "/playground", "/404"]) {
+for (const path of ["/", "/playground", "/404", "/reports/spa-shell.html"]) {
   test(`${path} is dark by default and remembers the light theme`, async ({ page }) => {
     await page.goto(path);
     const html = page.locator("html");
@@ -39,13 +40,16 @@ for (const path of ["/", "/playground", "/404"]) {
       const heads = [...document.querySelectorAll("main > .section > .head")].map((h) =>
         Math.round(box(h.children[1]).top - box(h.children[0]).bottom));
       const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-      return { brand: box(document.querySelector(".brand")).left - left, offEdge, gaps, heads, overflow };
+      const tables = [...document.querySelectorAll(".block table")].map((t) => t.scrollWidth - t.parentElement.clientWidth);
+      return { brand: box(document.querySelector(".brand")).left - left, offEdge, gaps, heads, overflow, tables };
     })()`);
     expect(m.brand).toBeCloseTo(0, 0);
     expect(m.offEdge).toEqual([]);
     for (const gap of m.gaps) expect(gap).toBe(88);
     for (const gap of m.heads) expect(gap).toBe(12);
     expect(m.overflow).toBeLessThanOrEqual(0);
+    // A table fits its block, so no column hides behind a sideways scroll.
+    for (const extra of m.tables) expect(extra).toBeLessThanOrEqual(0);
   });
 }
 

@@ -18,6 +18,13 @@ for site in good spa-shell partial; do
   bin/crawl-ready --allow-private --html "$dist/reports/$site.html" "http://127.0.0.1:$port/" >/dev/null || true
   port=$((port + 1))
 done
+# A report is self-contained and uses the system fonts. On this site the fonts are
+# next to it, so the sample reports load them like every other page.
+faces=$(grep '^@font-face' site/ink.css | sed 's|url("fonts/|url("/fonts/|g' | tr -d '\n')
+for report in "$dist"/reports/*.html; do
+  FACES="$faces" awk '/^<\/head>$/ { print "<style>" ENVIRON["FACES"] "</style>" } { print }' "$report" > "$report.tmp"
+  mv "$report.tmp" "$report"
+done
 
 version=$(bin/crawl-ready --version)
 updated=$(date -u +%Y-%m-%d)

@@ -3,6 +3,8 @@ package report
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -65,7 +67,29 @@ func TestHTMLEscapes(t *testing.T) {
 	if !strings.Contains(out, `class="score fail"`) || !strings.Contains(out, "2026-01-02 03:04:05 UTC") {
 		t.Error("score band or timestamp missing")
 	}
-	if strings.Contains(out, "<link") || strings.Contains(out, " src=") {
+	if strings.Contains(out, "<link") || strings.Contains(out, " src=") || strings.Contains(out, "@font-face") {
 		t.Error("the report must not load anything from outside the file")
+	}
+	for _, want := range []string{`<span class="state warn">warn</span>`, `<span class="state fail">fail</span>`, `<table class="data">`, `<button class="theme" type="button" aria-label="Light theme" hidden>`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("report lacks %q", want)
+		}
+	}
+}
+
+// The report inlines the site's stylesheets and script; its copies must not drift from them.
+func TestStyleMatchesSite(t *testing.T) {
+	for _, name := range []string{"ink.css", "ink.js", "site.css"} {
+		site, err := os.ReadFile(filepath.Join("..", "..", "site", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		own, err := os.ReadFile(filepath.Join("style", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(site, own) {
+			t.Errorf("internal/report/style/%s differs from site/%s: run make style", name, name)
+		}
 	}
 }
