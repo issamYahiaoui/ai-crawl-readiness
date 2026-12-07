@@ -3,7 +3,7 @@ BIN      := bin/crawl-ready
 LDFLAGS  := -s -w
 GOFLAGS  := -trimpath
 
-.PHONY: dev build test lint typecheck stats stats-check bench demo site e2e clean
+.PHONY: dev build test lint typecheck stats stats-check bench demo site e2e style clean
 
 ## dev: build, serve the "good" fixture site and audit it
 dev: build
@@ -53,6 +53,15 @@ demo: build
 ## e2e: build the site and drive the playground in Chromium
 e2e: site site/node_modules
 	cd site && pnpm e2e --trace off
+
+## style: download the shared stylesheet, script and fonts again, and copy the
+## stylesheets and script into the HTML report, which inlines them
+STYLE_URL := https://raw.githubusercontent.com/issamYahiaoui/agent-stack/main/site
+style:
+	for f in ink.css ink.js fonts/OFL.txt fonts/outfit-500.woff2 fonts/outfit-600.woff2 \
+	  fonts/dm-sans-400.woff2 fonts/dm-sans-500.woff2 fonts/jetbrains-mono-400.woff2; do \
+	  curl -fsSL -o site/$$f $(STYLE_URL)/$$f || exit 1; done
+	cp site/ink.css site/ink.js site/site.css internal/report/style/
 
 ## site: assemble the static site Cloudflare serves, in site/dist
 site: build
