@@ -89,7 +89,7 @@ function checksTable(checks) {
     "tr",
     {},
     el("th", { scope: "col" }, "Status"),
-    el("th", { scope: "col" }, "Check and evidence"),
+    el("th", { scope: "col" }, "Check"),
     el("th", { scope: "col", class: "num" }, "Weight"),
   );
   const table = el("table", { class: "data" }, el("thead", {}, head), tbody);

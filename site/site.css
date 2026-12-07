@@ -28,7 +28,9 @@ main { padding-block: 60px 0; }
 .block .scroll.full { max-height: none; }
 .data td ul { display: grid; gap: 4px; margin: 8px 0 0; padding-inline-start: 18px; color: var(--ink-secondary); font-size: 13px; overflow-wrap: anywhere; }
 .data td strong { font-weight: 500; }
-.data td:first-child { white-space: nowrap; }
+.data td > div { overflow-wrap: anywhere; }
+/* Names stay on one line where there is room; on a phone they wrap so the table fits its block. */
+@media (min-width: 600px) { .data td:first-child { white-space: nowrap; } }
 
 /* Playground */
 .modes { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; border: 0; }
