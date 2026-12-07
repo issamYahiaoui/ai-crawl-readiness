@@ -1,5 +1,15 @@
 # Changelog
 
+# [0.4.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.3.1...v0.4.0) (2026-12-07)
+
+### Bug Fixes
+
+* **site:** fit the checks tables inside their block on a phone ([0c5056d](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/0c5056d0528e25ba1a9bf3c2cfde0e83d08acd24))
+
+### Features
+
+* **report:** build the HTML report from the site's shared blocks ([1c8d6d0](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/1c8d6d04c77a7b9a4df2ba898136fbb7b2a16dff))
+
 ## [0.3.1](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.3.0...v0.3.1) (2026-12-06)
 
 ### Bug Fixes
