@@ -74,14 +74,15 @@
 <section class="section">
   <div class="head">
     <h2>How do I run it?</h2>
-    <p>Install the binary with Go, then point it at a page. Private, loopback and link-local addresses, cloud metadata endpoints included, are refused at connect time.</p>
+    <p>Install the binary with Go, then point it at a page, several pages or a sitemap. Private, loopback and link-local addresses, cloud metadata endpoints included, are refused at connect time.</p>
   </div>
   <figure class="block">
     <figcaption>Terminal</figcaption>
     <pre><code data-lang="sh">go install github.com/issamYahiaoui/ai-crawl-readiness/cmd/crawl-ready@latest
-crawl-ready https://your.site/ --html report.html --min-score 70</code></pre>
+crawl-ready https://your.site/ --html report.html --min-score 70
+crawl-ready --sitemap https://your.site/sitemap.xml --limit 20 --html site.html</code></pre>
   </figure>
-  <p class="text">Sample reports: <a href="/reports/good.html">a well-built page</a>, <a href="/reports/partial.html">a partly ready page</a> and <a href="/reports/spa-shell.html">a JavaScript-only page</a>.</p>
+  <p class="text">Sample reports: <a href="/reports/good.html">a well-built page</a>, <a href="/reports/partial.html">a partly ready page</a> <a href="/reports/spa-shell.html">a JavaScript-only page</a>, and <a href="/reports/site.html">four pages read from a sitemap</a>.</p>
 </section>
 
 <section class="section">
