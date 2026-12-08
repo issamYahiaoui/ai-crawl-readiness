@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Door report: {{len .Site.Pages}} of {{.Total}} pages</title>
+<script>try { if (localStorage.theme === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+<style>
+{{.CSS}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{{template "header"}}
+
+<main id="main" class="wrap">
+<section class="section">
+  <div class="head">
+    <h1>Site report</h1>
+    <p class="lead url">{{.Total}} pages{{with .Site.Sitemap}} from {{.}}{{end}}</p>
+  </div>
+  <div class="stack">
+    <p class="score {{band .Site.Score}}"><strong>{{.Site.Score}}</strong><span>mean out of 100</span></p>
+    <p class="states"><span class="state {{bandState .Site.LowestScore}}">lowest {{.Site.LowestScore}}</span><span class="state ok">{{len .Site.Pages}} audited</span>{{if .Site.Errors}}<span class="state fail">{{len .Site.Errors}} not fetched</span>{{end}}</p>
+  </div>
+  <figure class="block">
+    <figcaption>Pages</figcaption>
+    <div class="scroll full">
+      <table class="data">
+        <thead><tr><th scope="col">Page</th><th scope="col" class="num">Score</th></tr></thead>
+        <tbody>
+{{- range .Pages}}
+          <tr><td><a href="#{{.Anchor}}">{{.Report.URL}}</a><div>{{.Pass}} pass, {{.Warn}} warn, {{.Fail}} fail</div></td><td class="num">{{.Report.Score}}</td></tr>
+{{- end}}
+        </tbody>
+      </table>
+    </div>
+  </figure>
+{{- if .Site.Errors}}
+  <figure class="block">
+    <figcaption>Pages not fetched</figcaption>
+    <div class="scroll full">
+      <table class="data">
+        <thead><tr><th scope="col">Page</th><th scope="col">Error</th></tr></thead>
+        <tbody>
+{{- range .Site.Errors}}
+          <tr><td>{{.URL}}</td><td>{{.Error}}</td></tr>
+{{- end}}
+        </tbody>
+      </table>
+    </div>
+  </figure>
+{{- end}}
+  <p class="text">The site score is the mean of the page scores; pages that could not be fetched are listed apart and left out of it. <a href="https://github.com/issamYahiaoui/ai-crawl-readiness#what-it-checks">How the checks work</a>.</p>
+</section>
+{{range .Pages}}
+<section class="section" id="{{.Anchor}}">
+  <div class="head">
+    <h2 class="url">{{.Report.URL}}</h2>
+    <p class="lead">{{.Report.Score}} out of 100{{if and .Report.FinalURL (ne .Report.FinalURL .Report.URL)}}, redirected to {{.Report.FinalURL}}{{end}}</p>
+  </div>
+{{template "checks" .}}
+</section>
+{{end}}
+</main>
+
+{{template "footer" .Site}}
+<script>
+{{.JS}}
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@ interface Measured {
   tables: number[];
 }
 
-for (const path of ["/", "/playground", "/404", "/reports/spa-shell.html"]) {
+for (const path of ["/", "/playground", "/404", "/reports/spa-shell.html", "/reports/site.html"]) {
   test(`${path} is dark by default and remembers the light theme`, async ({ page }) => {
     await page.goto(path);
     const html = page.locator("html");

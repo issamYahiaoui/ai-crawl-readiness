@@ -18,6 +18,11 @@ for site in good spa-shell partial; do
   bin/crawl-ready --allow-private --html "$dist/reports/$site.html" "http://127.0.0.1:$port/" >/dev/null || true
   port=$((port + 1))
 done
+# A site report: every page the multi fixture's sitemap lists.
+bin/fixtureserve -site multi -addr "127.0.0.1:$port" 2>/dev/null &
+fixture_pids+=($!)
+until bin/fixtureserve -check "http://127.0.0.1:$port/"; do sleep 0.2; done
+bin/crawl-ready --allow-private --html "$dist/reports/site.html" --sitemap "http://127.0.0.1:$port/sitemap.xml" >/dev/null || true
 # A report is self-contained and uses the system fonts. On this site the fonts are
 # next to it, so the sample reports load them like every other page.
 faces=$(grep '^@font-face' site/ink.css | sed 's|url("fonts/|url("/fonts/|g' | tr -d '\n')

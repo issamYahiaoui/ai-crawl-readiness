@@ -15,7 +15,6 @@ import (
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/adapters/chrome"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/adapters/httpfetch"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/application"
-	"github.com/issamYahiaoui/ai-crawl-readiness/internal/domain"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/report"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/version"
 )
@@ -32,8 +31,15 @@ const usage = `crawl-ready checks whether AI crawlers and answer engines can rea
 
 Usage:
   crawl-ready [flags] <url>
+  crawl-ready [flags] <url> <url>...
+  crawl-ready [flags] --sitemap <sitemap url> [--limit N] [<url>...]
 
-Exit codes: 0 ok, 1 score below --min-score, 2 usage error, 3 page could not be fetched.
+With one URL the report covers that page. With several, or with --sitemap, every
+page is audited (--concurrency at a time) and the report gives each page's score
+and the mean; --min-score then applies to the mean.
+
+Exit codes: 0 ok, 1 score below --min-score, 2 usage error, 3 a page or the
+sitemap could not be fetched.
 
 Flags:
 `
@@ -50,7 +56,17 @@ type options struct {
 	chromePath   string
 	noColor      bool
 	showVersion  bool
+	sitemap      string
+	limit        int
+	concurrency  int
 }
+
+// Limits of the multi-page flags.
+const (
+	defaultLimit   = 10
+	maxLimit       = 500
+	maxConcurrency = 16
+)
 
 // Env is what the CLI needs from the process.
 type Env struct {
@@ -62,7 +78,7 @@ type Env struct {
 
 // Run executes the command and returns the exit code.
 func Run(ctx context.Context, args []string, env Env) int {
-	opts, target, err := parse(args, env.Stderr)
+	opts, targets, err := parse(args, env.Stderr)
 	if errors.Is(err, flag.ErrHelp) {
 		return ExitOK
 	}
@@ -74,6 +90,17 @@ func Run(ctx context.Context, args []string, env Env) int {
 		_, _ = fmt.Fprintln(env.Stdout, version.Tool())
 		return ExitOK
 	}
+	auditor, code := newAuditor(opts, env)
+	if code != ExitOK {
+		return code
+	}
+	if opts.sitemap == "" && len(targets) == 1 {
+		return runOne(ctx, auditor, targets[0], opts, env)
+	}
+	return runMany(ctx, auditor, targets, opts, env)
+}
+
+func newAuditor(opts options, env Env) (application.Auditor, int) {
 	newFetcher := env.NewFetcher
 	if newFetcher == nil {
 		newFetcher = func(o httpfetch.Options) application.Fetcher { return httpfetch.New(o) }
@@ -86,10 +113,14 @@ func Run(ctx context.Context, args []string, env Env) int {
 		path, err := chrome.Find(opts.chromePath)
 		if err != nil {
 			_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: --render: %v\n", err)
-			return ExitUsage
+			return auditor, ExitUsage
 		}
 		auditor.Renderer = chrome.New(chrome.Options{Path: path, Timeout: 2 * opts.timeout, AllowPrivate: opts.allowPrivate})
 	}
+	return auditor, ExitOK
+}
+
+func runOne(ctx context.Context, auditor application.Auditor, target string, opts options, env Env) int {
 	rep, err := auditor.Audit(ctx, target)
 	if err != nil {
 		_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: %v\n", err)
@@ -98,18 +129,76 @@ func Run(ctx context.Context, args []string, env Env) int {
 		}
 		return ExitFetch
 	}
-	if err := write(rep, opts, env); err != nil {
+	out := renderers{
+		text: func(w io.Writer, color bool) error { return report.Text(w, rep, color) },
+		json: func(w io.Writer) error { return report.JSON(w, rep) },
+		html: func(w io.Writer) error { return report.HTML(w, rep) },
+	}
+	if err := write(out, opts, env); err != nil {
 		_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: writing report: %v\n", err)
 		return ExitUsage
 	}
-	if rep.Score < opts.minScore {
-		_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: score %d is below the minimum of %d\n", rep.Score, opts.minScore)
+	return checkScore(rep.Score, "score", opts.minScore, env)
+}
+
+func runMany(ctx context.Context, auditor application.Auditor, targets []string, opts options, env Env) int {
+	for _, t := range targets {
+		if err := application.ValidateURL(t); err != nil {
+			_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: %v\n", err)
+			return ExitUsage
+		}
+	}
+	if opts.sitemap != "" {
+		listed, err := auditor.SitemapURLs(ctx, opts.sitemap, opts.limit)
+		if err != nil {
+			_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: %v\n", err)
+			if errors.Is(err, application.ErrInvalidURL) {
+				return ExitUsage
+			}
+			return ExitFetch
+		}
+		targets = append(targets, listed...)
+	}
+	site := auditor.AuditMany(ctx, dedupe(targets), opts.concurrency)
+	site.Sitemap = opts.sitemap
+	out := renderers{
+		text: func(w io.Writer, color bool) error { return report.SiteText(w, site, color) },
+		json: func(w io.Writer) error { return report.JSON(w, site) },
+		html: func(w io.Writer) error { return report.SiteHTML(w, site) },
+	}
+	if err := write(out, opts, env); err != nil {
+		_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: writing report: %v\n", err)
+		return ExitUsage
+	}
+	if len(site.Errors) > 0 {
+		_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: %d of %d pages could not be fetched\n", len(site.Errors), len(site.Errors)+len(site.Pages))
+		return ExitFetch
+	}
+	return checkScore(site.Score, "mean score", opts.minScore, env)
+}
+
+func checkScore(score int, what string, minScore int, env Env) int {
+	if score < minScore {
+		_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: %s %d is below the minimum of %d\n", what, score, minScore)
 		return ExitBelowScore
 	}
 	return ExitOK
 }
 
-func parse(args []string, stderr io.Writer) (options, string, error) {
+// dedupe drops repeated URLs and keeps the first occurrence of each.
+func dedupe(urls []string) []string {
+	seen := map[string]bool{}
+	out := urls[:0:0]
+	for _, u := range urls {
+		if !seen[u] {
+			seen[u] = true
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
+func parse(args []string, stderr io.Writer) (options, []string, error) {
 	var o options
 	fs := flag.NewFlagSet("crawl-ready", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -128,16 +217,19 @@ func parse(args []string, stderr io.Writer) (options, string, error) {
 	fs.StringVar(&o.chromePath, "chrome", "", "Chrome or Chromium executable for --render (default: $CHROME_PATH, then PATH)")
 	fs.BoolVar(&o.noColor, "no-color", false, "disable colours in the text report")
 	fs.BoolVar(&o.showVersion, "version", false, "print the version and exit")
+	fs.StringVar(&o.sitemap, "sitemap", "", "also audit the pages this sitemap lists (a sitemap index is followed one level)")
+	fs.IntVar(&o.limit, "limit", defaultLimit, fmt.Sprintf("audit at most this many pages from --sitemap (1 to %d)", maxLimit))
+	fs.IntVar(&o.concurrency, "concurrency", application.DefaultConcurrency, fmt.Sprintf("pages audited at once when there are several (1 to %d)", maxConcurrency))
 	if err := fs.Parse(reorder(args)); err != nil {
-		return o, "", err
+		return o, nil, err
 	}
 	if o.showVersion {
-		return o, "", nil
+		return o, nil, nil
 	}
 	if err := validate(o, fs.NArg()); err != nil {
-		return o, "", err
+		return o, nil, err
 	}
-	return o, fs.Arg(0), nil
+	return o, fs.Args(), nil
 }
 
 // reorder moves flags before positional arguments, so "crawl-ready URL --format json" works.
@@ -167,7 +259,7 @@ func takesValue(flagArg string) bool {
 		return false
 	}
 	switch strings.TrimLeft(flagArg, "-") {
-	case "format", "json", "html", "min-score", "timeout", "user-agent", "chrome":
+	case "format", "json", "html", "min-score", "timeout", "user-agent", "chrome", "sitemap", "limit", "concurrency":
 		return true
 	}
 	return false
@@ -175,8 +267,12 @@ func takesValue(flagArg string) bool {
 
 func validate(o options, nargs int) error {
 	switch {
-	case nargs != 1:
-		return errors.New("expected exactly one URL")
+	case nargs == 0 && o.sitemap == "":
+		return errors.New("expected a URL or --sitemap")
+	case o.limit < 1 || o.limit > maxLimit:
+		return fmt.Errorf("--limit must be between 1 and %d, not %d", maxLimit, o.limit)
+	case o.concurrency < 1 || o.concurrency > maxConcurrency:
+		return fmt.Errorf("--concurrency must be between 1 and %d, not %d", maxConcurrency, o.concurrency)
 	case o.format != "text" && o.format != "json" && o.format != "html":
 		return fmt.Errorf("--format must be text, json or html, not %q", o.format)
 	case o.minScore < 0 || o.minScore > 100:
@@ -187,26 +283,33 @@ func validate(o options, nargs int) error {
 	return nil
 }
 
-func write(rep domain.Report, o options, env Env) error {
+// renderers writes one report in each output format.
+type renderers struct {
+	text func(w io.Writer, color bool) error
+	json func(w io.Writer) error
+	html func(w io.Writer) error
+}
+
+func write(r renderers, o options, env Env) error {
 	var err error
 	switch o.format {
 	case "json":
-		err = report.JSON(env.Stdout, rep)
+		err = r.json(env.Stdout)
 	case "html":
-		err = report.HTML(env.Stdout, rep)
+		err = r.html(env.Stdout)
 	default:
-		err = report.Text(env.Stdout, rep, env.Color && !o.noColor)
+		err = r.text(env.Stdout, env.Color && !o.noColor)
 	}
 	if err != nil {
 		return err
 	}
 	if o.jsonPath != "" {
-		if err := writeFile(o.jsonPath, func(w io.Writer) error { return report.JSON(w, rep) }); err != nil {
+		if err := writeFile(o.jsonPath, r.json); err != nil {
 			return err
 		}
 	}
 	if o.htmlPath != "" {
-		return writeFile(o.htmlPath, func(w io.Writer) error { return report.HTML(w, rep) })
+		return writeFile(o.htmlPath, r.html)
 	}
 	return nil
 }

@@ -25,6 +25,13 @@ crawl-ready https://your.site/ --html report.html
 crawl-ready https://your.site/ --min-score 70   # exit code 1 below 70
 ```
 
+Several pages in one run: list them, or read them from a sitemap. The report gives each page's score and the mean, and `--min-score` applies to the mean.
+
+```sh
+crawl-ready https://your.site/ https://your.site/pricing https://your.site/docs/
+crawl-ready --sitemap https://your.site/sitemap.xml --limit 20 --html site.html
+```
+
 Add `--render` to also load the page in a local headless Chrome and measure how much of the rendered text is in the raw HTML (`--chrome` or `CHROME_PATH` picks the browser).
 
 No Go? `docker compose up` builds the image, serves a fixture site and audits it; `docker compose run --rm crawl-ready https://your.site/` audits yours.
@@ -49,18 +56,18 @@ A full audit (page, `robots.txt`, `llms.txt` and sitemap: four requests, three o
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2540 lines of Go in 26 files, plus a 60-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Source | 2913 lines of Go in 28 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
 | Playground web code | 507 lines of TypeScript and JavaScript, plus 286 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
-| Tests | 1571 lines of Go in 17 files | `scc` code lines of `_test.go` files and `internal/testsite` |
-| Test count | 92 | passing tests and subtests in `go test -json ./...` |
-| Coverage | 90.7% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 5.0 s | `go test -count=1 ./...`, on the machine below |
+| Tests | 1901 lines of Go in 20 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 111 | passing tests and subtests in `go test -json ./...` |
+| Coverage | 91.6% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 5.1 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
-| Binary size | 9.1 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
-| Time per site, overhead (no added latency) | p50 0.67 ms, p95 1.62 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
-| Time per site, 50 ms per response | p50 101.84 ms, p95 103.02 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
+| Binary size | 10.4 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
+| Time per site, overhead (no added latency) | p50 0.91 ms, p95 1.75 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
+| Time per site, 50 ms per response | p50 102.29 ms, p95 102.88 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
 
-Benchmarks: `make bench` on Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores, linux/amd64, go1.27.4, commit `cd7a2ff`, 2026-12-01. Raw timings: [`bench/results.json`](bench/results.json).
+Benchmarks: `make bench` on Intel(R) Xeon(R) Processor @ 2.10GHz, 4 cores, linux/amd64, go1.27.4, commit `e0d7bff`, 2026-12-08. Raw timings: [`bench/results.json`](bench/results.json).
 <!-- STATS:END -->
 
 Regenerate with `make bench` (timings) and `make stats` (everything else). CI fails when the table is out of date.
@@ -82,7 +89,7 @@ Regenerate with `make bench` (timings) and `make stats` (everything else). CI fa
 
 Answer engines: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Googlebot (AI Overviews), Bingbot (Copilot), DuckAssistBot, MistralAI-User, meta-externalfetcher. Training crawlers: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent, Amazonbot. `robots.txt` is evaluated per RFC 9309: the crawler's own group if there is one, otherwise `*`; longest match wins, `Allow` wins a tie; `*` and `$` are supported.
 
-Score: a pass earns the check's weight, a warn half, a fail nothing. Exit codes: 0 ok, 1 below `--min-score`, 2 usage error, 3 the page could not be fetched (including a refused address).
+Score: a pass earns the check's weight, a warn half, a fail nothing. Exit codes: 0 ok, 1 below `--min-score`, 2 usage error, 3 the page, one of several pages, or the sitemap could not be fetched (including a refused address).
 
 ## How it works
 
@@ -101,6 +108,8 @@ The [playground](https://open-door.mr-issam-yahiaoui.workers.dev/playground) run
 
 The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follows because `robots.txt` says where it is. If the page redirects to another origin, `robots.txt` and `llms.txt` are fetched again from there. The HTML is parsed with scripting disabled, as a crawler without JavaScript would see it. With `--render`, a headless Chrome loads the page at the same time, waits for the network to go idle (at most 5 s after the load event), and returns its DOM; the text check then reports the share of rendered words that are also in the raw HTML.
 
+With several URLs, or `--sitemap`, each page runs the same audit, `--concurrency` pages at a time (default 4, at most 16). `--sitemap` reads up to `--limit` page URLs (default 10, at most 500) from a sitemap, following a sitemap index one level deep. Requests the pages share, such as one origin's `robots.txt`, `llms.txt` and sitemap, are made once per run. The JSON report then holds `pages` (one full report each), `errors` (pages that could not be fetched, left out of the scores), `score` (the rounded mean) and `lowest_score`. The terminal report lists each page's score and the checks that did not pass; the JSON and HTML reports carry every check and its evidence. See [ADR 0008](docs/adr/0008-several-pages-per-run.md).
+
 ## Design decisions and tradeoffs
 
 - **No browser by default.** The text check reads the raw HTML and compares visible text with inline script. It cannot see text fetched by JavaScript from an API, and a server-rendered page with a large hydration payload can warn. See [ADR 0004](docs/adr/0004-text-share-without-rendering.md).
@@ -109,7 +118,7 @@ The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follo
 - **Answer engines and training crawlers are scored apart**: blocking GPTBot is a policy choice, blocking OAI-SearchBot hides you from ChatGPT search. See [ADR 0003](docs/adr/0003-checks-weights-and-score.md).
 - **The playground runs the real audit, not a copy.** Go compiles to a 6 MB WebAssembly module (about 1.7 MB compressed); a reimplementation in JavaScript would be smaller but could drift from the binary. The Worker only fetches. See [ADR 0007](docs/adr/0007-playground-in-the-browser.md).
 - **Status is a shape and a word, never a colour.** The site, the playground and the HTML report use only black, white and grey, dark by default with a switch to light: a filled dot passes, a half-filled dot warns, a diamond fails. Nothing depends on telling colours apart. The stylesheet, script and fonts in `site/` (`ink.css`, `ink.js`, `fonts/`) are shared with sibling projects and kept unchanged; Open Door's own rules are in `site/site.css`. The HTML report inlines both stylesheets and the script, so it looks and behaves like the playground (sortable checks table, a light theme that is remembered) and still loads nothing: it uses the system fonts and reads in full with scripts off. `make style` downloads the shared files again and refreshes the report's copies; a test fails if they drift.
-- **One page per run.** It audits the URL you give, not the whole site.
+- **Pages, not a crawl.** It audits the URLs you list or a sitemap names, and does not follow links. A mean over several pages is easier to read than one page's score, and the lowest score points at the page to fix first. See [ADR 0008](docs/adr/0008-several-pages-per-run.md).
 - **One runtime dependency**, `golang.org/x/net/html`. See [ADR 0001](docs/adr/0001-go-binary-ports-and-adapters.md) and [ADR 0005](docs/adr/0005-generated-numbers-and-releases.md).
 
 ## Compared with other tools
@@ -118,14 +127,14 @@ The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follo
 |---|---|---|
 | [agent-readiness-cli](https://pypi.org/project/agent-readiness-cli/) | Python CLI that scores a URL for llms.txt, JSON-LD, AI-bot robots.txt rules and sitemap | Closest match. Open Door adds the text-without-JavaScript measurement, the address guard and a GitHub Action, and ships as one binary instead of a Python package. |
 | [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt) | Community list of AI crawlers with ready-made `robots.txt` and server configs | A list for blocking, not a checker. Useful next to Open Door when you decide what to block. |
-| Hosted audits on [Apify](https://apify.com/zinin/ai-crawler-access-checker) and similar | Paid or metered actors that check robots.txt, llms.txt and sitemaps in bulk | They run on someone else's servers and handle many URLs; Open Door runs offline in your CI, one page at a time. |
+| Hosted audits on [Apify](https://apify.com/zinin/ai-crawler-access-checker) and similar | Paid or metered actors that check robots.txt, llms.txt and sitemaps in bulk | They run on someone else's servers and handle many URLs; Open Door runs in your CI, on a page or up to 500 from a sitemap. |
 | [Google Rich Results Test](https://search.google.com/test/rich-results) | Validates structured data against Google's rules and renders JavaScript | Much deeper on JSON-LD; covers one search engine and no crawler access rules. |
 | Lighthouse SEO audits | Page-quality audits in Chrome, including `robots.txt` validity and indexability | Renders with JavaScript, so it does not show what a non-rendering crawler sees, and knows nothing about AI crawlers. |
 
 ## When not to use this
 
 - To audit pages behind a login, on a non-standard port or on your own network in the playground. Its fetch endpoint only reaches public hosts on ports 80 and 443; run the binary for anything else.
-- To audit a whole site. It checks one URL per run; loop over your sitemap in a script if you need more.
+- To crawl a whole site. It reads up to 500 pages from a sitemap or the URLs you list, and does not discover pages by following links.
 - For pages whose text is loaded from an API after the page loads, without `--render`. The heuristic cannot tell that text apart from no text, and will (correctly for most AI crawlers) score it low, but only `--render` measures what is missing.
 - As proof that a crawler respects your `robots.txt`. It checks what your rules say, not what crawlers do; your server logs answer that.
 - For non-English pages, the question-heading check only knows English question words.
