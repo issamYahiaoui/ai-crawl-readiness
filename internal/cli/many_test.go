@@ -83,10 +83,10 @@ func TestSeveralURLsMinScoreUsesTheMean(t *testing.T) {
 }
 
 func TestSeveralURLsReportsPagesThatCannotBeFetched(t *testing.T) {
-	good := serve(t, "good")
-	code, out, errOut := run(t, "--format", "json", good, "https://ex.com/")
-	// Without --allow-private the loopback fixture is refused; that page is an error,
-	// the report is still written, and the exit code says a page was not fetched.
+	good, spa := serve(t, "good"), serve(t, "spa-shell")
+	code, out, errOut := run(t, "--format", "json", good, spa)
+	// Without --allow-private the loopback fixtures are refused; each page is an error,
+	// the report is still written, and the exit code says pages were not fetched.
 	if code != ExitFetch || !strings.Contains(errOut, "2 of 2 pages could not be fetched") {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
