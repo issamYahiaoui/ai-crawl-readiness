@@ -55,10 +55,7 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 	if err != nil {
 		return domain.Report{}, err
 	}
-	now := time.Now
-	if a.Now != nil {
-		now = a.Now
-	}
+	now := a.now()
 	started := now()
 	requested := target.String()
 
@@ -187,4 +184,10 @@ func pathOf(u *url.URL) string {
 		p += "?" + u.RawQuery
 	}
 	return p
+}
+
+// ValidateURL reports whether raw is an absolute http or https URL an audit accepts.
+func ValidateURL(raw string) error {
+	_, err := parseTarget(raw)
+	return err
 }
