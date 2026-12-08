@@ -1,5 +1,13 @@
 # Changelog
 
+# [0.5.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.4.0...v0.5.0) (2026-12-08)
+
+### Features
+
+* **audit:** audit several pages at once and aggregate their scores ([0f5b193](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/0f5b1934d69d397004ec2678936a3e66ab3cfe4d))
+* **cli:** accept several URLs, and --sitemap with --limit ([037a7ea](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/037a7eacf3bfa6623d4af551df3cdb5b0b6c6919))
+* **report:** text, JSON and HTML reports for several pages ([7a114ff](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/7a114ff0593bf3da2e828868c2f002bf134ad58a))
+
 # [0.4.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.3.1...v0.4.0) (2026-12-07)
 
 ### Bug Fixes
