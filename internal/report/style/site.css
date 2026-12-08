@@ -29,6 +29,7 @@ main { padding-block: 60px 0; }
 .data td ul { display: grid; gap: 4px; margin: 8px 0 0; padding-inline-start: 18px; color: var(--ink-secondary); font-size: 13px; overflow-wrap: anywhere; }
 .data td strong { font-weight: 500; }
 .data td > div { overflow-wrap: anywhere; }
+.data td a, .url { overflow-wrap: anywhere; }
 /* Names stay on one line where there is room; on a phone they wrap so the table fits its block. */
 @media (min-width: 600px) { .data td:first-child { white-space: nowrap; } }
 

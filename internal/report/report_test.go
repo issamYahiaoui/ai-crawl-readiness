@@ -93,3 +93,59 @@ func TestStyleMatchesSite(t *testing.T) {
 		}
 	}
 }
+
+func sampleSite() domain.SiteReport {
+	other := sample()
+	other.URL, other.FinalURL, other.Score = "http://a.test/b", "http://a.test/b", 90
+	site := domain.NewSiteReport([]domain.Report{sample(), other}, []domain.PageFailure{{URL: "http://a.test/<c>", Error: "timeout"}})
+	site.Tool, site.Sitemap, site.DurationMS = "open-door/0.0.0", "http://a.test/sitemap.xml", 30
+	site.StartedAt = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	return site
+}
+
+func TestSiteText(t *testing.T) {
+	var buf bytes.Buffer
+	if err := SiteText(&buf, sampleSite(), false); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Open Door 3 pages from http://a.test/sitemap.xml", " 45  http://a.test/", "0 pass, 1 warn, 1 fail",
+		"WARN  Sitemap: s", "FAIL  JSON-LD: f", "ERR  http://a.test/<c>", "timeout", "Mean score 68/100   lowest 45   2 audited, 1 not fetched"} {
+		if !strings.Contains(buf.String(), want) {
+			t.Errorf("site text lacks %q:\n%s", want, buf.String())
+		}
+	}
+	if strings.Contains(buf.String(), "alert(1)") {
+		t.Error("the terminal summary leaves evidence to the JSON and HTML reports")
+	}
+}
+
+func TestSiteJSON(t *testing.T) {
+	var buf bytes.Buffer
+	if err := JSON(&buf, sampleSite()); err != nil {
+		t.Fatal(err)
+	}
+	var back domain.SiteReport
+	if err := json.Unmarshal(buf.Bytes(), &back); err != nil || back.Score != 68 || back.LowestScore != 45 || len(back.Pages) != 2 || len(back.Errors) != 1 {
+		t.Errorf("round trip: %v %+v", err, back)
+	}
+}
+
+func TestSiteHTML(t *testing.T) {
+	var buf bytes.Buffer
+	if err := SiteHTML(&buf, sampleSite()); err != nil {
+		t.Fatal(err)
+	}
+	out := buf.String()
+	if !strings.HasPrefix(out, "<!doctype html>") || strings.Contains(out, "<script>alert") || strings.Contains(out, "http://a.test/<c>") {
+		t.Error("site report must start with the doctype and escape page data")
+	}
+	for _, want := range []string{"Open Door report: 2 of 3 pages", `class="score warn"`, "lowest 45", "1 not fetched", `id="page-2"`,
+		`id="page-1-sitemap"`, `id="page-2-json-ld"`, "Pages not fetched", "http://a.test/&lt;c&gt;", "2026-01-02 03:04:05 UTC"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("site report lacks %q", want)
+		}
+	}
+	if strings.Contains(out, " src=") || strings.Contains(out, "@font-face") {
+		t.Error("the report must not load anything from outside the file")
+	}
+}
