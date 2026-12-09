@@ -32,6 +32,8 @@ crawl-ready https://your.site/ https://your.site/pricing https://your.site/docs/
 crawl-ready --sitemap https://your.site/sitemap.xml --limit 20 --html site.html
 ```
 
+Reports: the terminal one by default, or `--format json`, `html` or `markdown` on stdout; `--json`, `--html` and `--markdown` also write that report to a file. The Markdown report is GitHub-flavoured, with every check's evidence, ready for a pull request comment or a job summary; text from the audited page is escaped so it cannot add links, HTML or table cells.
+
 Add `--render` to also load the page in a local headless Chrome and measure how much of the rendered text is in the raw HTML (`--chrome` or `CHROME_PATH` picks the browser).
 
 No Go? `docker compose up` builds the image, serves a fixture site and audits it; `docker compose run --rm crawl-ready https://your.site/` audits yours.
@@ -45,7 +47,7 @@ In a workflow:
     min-score: 80
 ```
 
-The Action writes `crawl-ready-report/report.json` and `report.html`, adds a table to the job summary, and exposes `score`, `report-json` and `report-html` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `render` (default false; GitHub-hosted Ubuntu runners have Chrome), `report-dir`.
+The Action writes `crawl-ready-report/report.json`, `report.html` and `report.md`, uses the Markdown report (checks and evidence) as the job summary, and exposes `score`, `report-json`, `report-html` and `report-markdown` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `render` (default false; GitHub-hosted Ubuntu runners have Chrome), `report-dir`.
 
 ## The headline number
 
@@ -56,12 +58,12 @@ A full audit (page, `robots.txt`, `llms.txt` and sitemap: four requests, three o
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 2913 lines of Go in 28 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Source | 3002 lines of Go in 29 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
 | Playground web code | 507 lines of TypeScript and JavaScript, plus 286 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
-| Tests | 1901 lines of Go in 20 files | `scc` code lines of `_test.go` files and `internal/testsite` |
-| Test count | 111 | passing tests and subtests in `go test -json ./...` |
-| Coverage | 91.6% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 5.1 s | `go test -count=1 ./...`, on the machine below |
+| Tests | 2009 lines of Go in 21 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 117 | passing tests and subtests in `go test -json ./...` |
+| Coverage | 91.9% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 5.2 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 10.4 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
 | Time per site, overhead (no added latency) | p50 0.91 ms, p95 1.75 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
