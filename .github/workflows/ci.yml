@@ -117,6 +117,19 @@ jobs:
           min-score: 90
           allow-private: true
       - run: test "${{ steps.audit.outputs.score }}" = 100
+      - name: The job summary is the Markdown report and names every check
+        env:
+          REPORT_MD: ${{ steps.audit.outputs.report-markdown }}
+        run: |
+          # Every step writes its summary to its own file in the runner's file-commands
+          # folder; the audit step's file is the one holding the report heading.
+          summary=$(grep -lF "## Open Door: " "$(dirname "$GITHUB_STEP_SUMMARY")"/step_summary_* | head -n 1)
+          test -n "$summary" || { echo "::error::the audit step wrote no job summary"; exit 1; }
+          cmp "$REPORT_MD" "$summary"
+          jq -r '.checks[].title' crawl-ready-report/report.json | while read -r title; do
+            grep -qF "| $title | pass |" "$summary" || { echo "::error::the summary lacks $title"; exit 1; }
+            grep -qF "**$title** (pass)" "$summary" || { echo "::error::the summary lacks the evidence of $title"; exit 1; }
+          done
       - id: rendered
         uses: ./
         with:

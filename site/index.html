@@ -96,7 +96,7 @@ crawl-ready --sitemap https://your.site/sitemap.xml --limit 20 --html site.html<
 <section class="section">
   <div class="head">
     <h2>How do I fail a build on it?</h2>
-    <p>The Action writes the JSON and HTML reports, posts a table to the job summary and exposes the score as an output.</p>
+    <p>The Action writes the JSON, HTML and Markdown reports, uses the Markdown report with every check's evidence as the job summary, and exposes the score as an output.</p>
   </div>
   <figure class="block">
     <figcaption>.github/workflows/crawl-ready.yml</figcaption>

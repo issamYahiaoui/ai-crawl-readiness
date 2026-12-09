@@ -17,8 +17,14 @@ for attempt in $(seq 1 18); do
   [ "$attempt" = 18 ] && fail "$url/ does not show version $version after three minutes"
   sleep 10
 done
+# A file added in this release can reach an edge location after the page does, so
+# each one gets up to a minute before it counts as missing.
 for path in demo.gif walkthrough.mp4 reports/good.html reports/site.html llms.txt robots.txt playground playground/crawl-ready.wasm playground/presets.json; do
-  curl -fsS -o /dev/null "$url/$path" || fail "$url/$path is missing"
+  for attempt in $(seq 1 6); do
+    if curl -fsSL -H 'cache-control: no-cache' -o /dev/null "$url/$path"; then break; fi
+    [ "$attempt" = 6 ] && fail "$url/$path is missing after a minute"
+    sleep 10
+  done
 done
 make build >/dev/null
 ./bin/crawl-ready --min-score 80 "$url/" || fail "crawl-ready scored $url/ below 80"
