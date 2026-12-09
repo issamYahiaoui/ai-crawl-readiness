@@ -26,7 +26,7 @@ inputs:
     required: false
     default: "false"
   report-dir:
-    description: Directory for report.json and report.html.
+    description: Directory for report.json, report.html and report.md.
     required: false
     default: crawl-ready-report
 
@@ -40,6 +40,9 @@ outputs:
   report-json:
     description: Path of the JSON report.
     value: ${{ steps.run.outputs.report-json }}
+  report-markdown:
+    description: Path of the Markdown report, which is also the job summary.
+    value: ${{ steps.run.outputs.report-markdown }}
 
 runs:
   using: composite
@@ -64,7 +67,7 @@ runs:
         REPORT_DIR: ${{ inputs.report-dir }}
       run: |
         mkdir -p "$REPORT_DIR"
-        args=(--min-score "$MIN_SCORE" --timeout "$TIMEOUT" --json "$REPORT_DIR/report.json" --html "$REPORT_DIR/report.html")
+        args=(--min-score "$MIN_SCORE" --timeout "$TIMEOUT" --json "$REPORT_DIR/report.json" --html "$REPORT_DIR/report.html" --markdown "$REPORT_DIR/report.md")
         if [ "$ALLOW_PRIVATE" = "true" ]; then args+=(--allow-private); fi
         if [ "$RENDER" = "true" ]; then args+=(--render); fi
         set +e
@@ -74,14 +77,9 @@ runs:
         if [ -f "$REPORT_DIR/report.json" ]; then
           score=$(jq -r .score "$REPORT_DIR/report.json")
           echo "score=$score" >> "$GITHUB_OUTPUT"
-          {
-            echo "### Open Door: $score/100 for $URL"
-            echo
-            echo "| Check | Status | Summary |"
-            echo "|---|---|---|"
-            jq -r '.checks[] | "| \(.title) | \(.status) | \(.summary | gsub("\\|"; "/")) |"' "$REPORT_DIR/report.json"
-          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$REPORT_DIR/report.md" >> "$GITHUB_STEP_SUMMARY"
         fi
         echo "report-html=$REPORT_DIR/report.html" >> "$GITHUB_OUTPUT"
         echo "report-json=$REPORT_DIR/report.json" >> "$GITHUB_OUTPUT"
+        echo "report-markdown=$REPORT_DIR/report.md" >> "$GITHUB_OUTPUT"
         exit $code
