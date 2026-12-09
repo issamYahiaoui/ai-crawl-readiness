@@ -71,6 +71,20 @@ func TestSeveralURLsAndReports(t *testing.T) {
 	}
 }
 
+func TestSeveralURLsMarkdown(t *testing.T) {
+	good, spa := serve(t, "good"), serve(t, "spa-shell")
+	code, out, errOut := run(t, "--allow-private", "--format", "markdown", good, spa)
+	if code != ExitOK {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	for _, want := range []string{"## Open Door: mean 70/100 over 2 of 2 pages", "| 100 | " + good + " |", "| 40 | " + spa + " |",
+		"### 40/100 for " + spa, "| Text present without JavaScript | fail |"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("markdown report lacks %q:\n%s", want, out)
+		}
+	}
+}
+
 func TestSeveralURLsMinScoreUsesTheMean(t *testing.T) {
 	good, spa := serve(t, "good"), serve(t, "spa-shell")
 	code, _, errOut := run(t, "--allow-private", "--min-score", "71", good, spa)

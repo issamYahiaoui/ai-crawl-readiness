@@ -48,6 +48,7 @@ type options struct {
 	format       string
 	jsonPath     string
 	htmlPath     string
+	markdownPath string
 	minScore     int
 	timeout      time.Duration
 	userAgent    string
@@ -133,6 +134,7 @@ func runOne(ctx context.Context, auditor application.Auditor, target string, opt
 		text: func(w io.Writer, color bool) error { return report.Text(w, rep, color) },
 		json: func(w io.Writer) error { return report.JSON(w, rep) },
 		html: func(w io.Writer) error { return report.HTML(w, rep) },
+		md:   func(w io.Writer) error { return report.Markdown(w, rep) },
 	}
 	if err := write(out, opts, env); err != nil {
 		_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: writing report: %v\n", err)
@@ -165,6 +167,7 @@ func runMany(ctx context.Context, auditor application.Auditor, targets []string,
 		text: func(w io.Writer, color bool) error { return report.SiteText(w, site, color) },
 		json: func(w io.Writer) error { return report.JSON(w, site) },
 		html: func(w io.Writer) error { return report.SiteHTML(w, site) },
+		md:   func(w io.Writer) error { return report.SiteMarkdown(w, site) },
 	}
 	if err := write(out, opts, env); err != nil {
 		_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: writing report: %v\n", err)
@@ -206,9 +209,10 @@ func parse(args []string, stderr io.Writer) (options, []string, error) {
 		_, _ = fmt.Fprint(stderr, usage)
 		fs.PrintDefaults()
 	}
-	fs.StringVar(&o.format, "format", "text", "report on stdout: text, json or html")
+	fs.StringVar(&o.format, "format", "text", "report on stdout: text, json, html or markdown")
 	fs.StringVar(&o.jsonPath, "json", "", "also write the JSON report to this file")
 	fs.StringVar(&o.htmlPath, "html", "", "also write the HTML report to this file")
+	fs.StringVar(&o.markdownPath, "markdown", "", "also write the Markdown report to this file")
 	fs.IntVar(&o.minScore, "min-score", 0, "exit with code 1 when the score is below this (0 to 100)")
 	fs.DurationVar(&o.timeout, "timeout", httpfetch.DefaultTimeout, "timeout per request")
 	fs.StringVar(&o.userAgent, "user-agent", version.UserAgent(), "User-Agent header to send")
@@ -259,7 +263,7 @@ func takesValue(flagArg string) bool {
 		return false
 	}
 	switch strings.TrimLeft(flagArg, "-") {
-	case "format", "json", "html", "min-score", "timeout", "user-agent", "chrome", "sitemap", "limit", "concurrency":
+	case "format", "json", "html", "markdown", "min-score", "timeout", "user-agent", "chrome", "sitemap", "limit", "concurrency":
 		return true
 	}
 	return false
@@ -273,8 +277,8 @@ func validate(o options, nargs int) error {
 		return fmt.Errorf("--limit must be between 1 and %d, not %d", maxLimit, o.limit)
 	case o.concurrency < 1 || o.concurrency > maxConcurrency:
 		return fmt.Errorf("--concurrency must be between 1 and %d, not %d", maxConcurrency, o.concurrency)
-	case o.format != "text" && o.format != "json" && o.format != "html":
-		return fmt.Errorf("--format must be text, json or html, not %q", o.format)
+	case o.format != "text" && o.format != "json" && o.format != "html" && o.format != "markdown":
+		return fmt.Errorf("--format must be text, json, html or markdown, not %q", o.format)
 	case o.minScore < 0 || o.minScore > 100:
 		return fmt.Errorf("--min-score must be between 0 and 100, not %d", o.minScore)
 	case o.timeout <= 0:
@@ -288,6 +292,7 @@ type renderers struct {
 	text func(w io.Writer, color bool) error
 	json func(w io.Writer) error
 	html func(w io.Writer) error
+	md   func(w io.Writer) error
 }
 
 func write(r renderers, o options, env Env) error {
@@ -297,19 +302,24 @@ func write(r renderers, o options, env Env) error {
 		err = r.json(env.Stdout)
 	case "html":
 		err = r.html(env.Stdout)
+	case "markdown":
+		err = r.md(env.Stdout)
 	default:
 		err = r.text(env.Stdout, env.Color && !o.noColor)
 	}
 	if err != nil {
 		return err
 	}
-	if o.jsonPath != "" {
-		if err := writeFile(o.jsonPath, r.json); err != nil {
+	for _, file := range []struct {
+		path   string
+		render func(io.Writer) error
+	}{{o.jsonPath, r.json}, {o.htmlPath, r.html}, {o.markdownPath, r.md}} {
+		if file.path == "" {
+			continue
+		}
+		if err := writeFile(file.path, file.render); err != nil {
 			return err
 		}
-	}
-	if o.htmlPath != "" {
-		return writeFile(o.htmlPath, r.html)
 	}
 	return nil
 }

@@ -128,6 +128,27 @@ func TestTextAndHTMLReports(t *testing.T) {
 	}
 }
 
+func TestMarkdownReport(t *testing.T) {
+	mdPath := filepath.Join(t.TempDir(), "r.md")
+	code, out, errOut := run(t, "--allow-private", "--format", "markdown", "--markdown", mdPath, serve(t, "good"))
+	if code != ExitOK {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	file, err := os.ReadFile(mdPath)
+	if err != nil || string(file) != out {
+		t.Fatalf("the --markdown file must match the --format markdown output: %v", err)
+	}
+	rep := audit(t, "good")
+	if !strings.HasPrefix(out, "## Open Door: 100/100 for ") || len(rep.Checks) == 0 {
+		t.Fatalf("markdown report:\n%s", out)
+	}
+	for _, c := range rep.Checks {
+		if !strings.Contains(out, "**"+c.Title+"** (pass)") {
+			t.Errorf("markdown report lacks the evidence of %q", c.Title)
+		}
+	}
+}
+
 func TestMinScore(t *testing.T) {
 	code, _, errOut := run(t, "--allow-private", "--min-score", "60", serve(t, "spa-shell"))
 	if code != ExitBelowScore || !strings.Contains(errOut, "below the minimum of 60") {
