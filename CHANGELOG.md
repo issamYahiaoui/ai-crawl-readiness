@@ -1,5 +1,16 @@
 # Changelog
 
+# [0.6.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.5.0...v0.6.0) (2026-12-09)
+
+### Bug Fixes
+
+* **site:** give each new file a minute to reach the edge in the smoke test ([c746592](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/c74659235b8c956f71f09aa0c07c832734cb24fa))
+
+### Features
+
+* **action:** use the Markdown report as the job summary ([dd44a42](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/dd44a424f37061d1214ca30fad7088aee194fb80))
+* **report:** add a Markdown report with --format markdown and --markdown ([dfdeac7](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/dfdeac765a79db5eefe6860c7b9627e836ebf6c0))
+
 # [0.5.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.4.0...v0.5.0) (2026-12-08)
 
 ### Features
