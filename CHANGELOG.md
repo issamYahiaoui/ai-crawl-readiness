@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.7.0...v0.7.1) (2026-12-10)
+
+### Bug Fixes
+
+* **release:** move v0 without failing a published release ([de6e5cf](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/de6e5cf707dad863fed079a3d0010f3843c36635))
+* **release:** publish a version that was tagged but never released ([845e8c5](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/845e8c5e364cc1ef05a96a02832d9d125cc31571))
+
 # [0.7.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.6.0...v0.7.0) (2026-12-10)
 
 ### Features
