@@ -1,5 +1,12 @@
 # Changelog
 
+# [0.7.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.6.0...v0.7.0) (2026-12-10)
+
+### Features
+
+* **action:** download the prebuilt binary instead of building with Go ([0923cbf](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/0923cbfab42985d33b3566023b946cf4a5c1b6b4))
+* **release:** attach prebuilt binaries and checksums to each release ([50e31f2](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/50e31f277910352acb3eebde7b7e476c3fb2b5e0))
+
 # [0.6.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.5.0...v0.6.0) (2026-12-09)
 
 ### Bug Fixes
