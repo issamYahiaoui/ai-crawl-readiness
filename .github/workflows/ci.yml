@@ -99,23 +99,58 @@ jobs:
       - run: cd site && pnpm exec playwright install --with-deps chromium
       - run: cd site && pnpm e2e --trace off
 
-  action:
-    name: GitHub Action against a fixture site
+  release-archives:
+    name: Release archives build and install
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: The Action's installer picks, checks and unpacks the right archive
+        run: ./scripts/test-action-install.sh
+      - name: Build the six archives and checksums.txt as a release does
+        run: ./scripts/build-release.sh dist
+      - name: Every archive is listed and matches its checksum
+        run: |
+          cd dist
+          test "$(ls -- *.tar.gz *.zip | wc -l)" = 6
+          test "$(wc -l < checksums.txt)" = 6
+          sha256sum -c checksums.txt
+      - name: Lay the archives out as a release, next to a prebuilt fixture server
+        run: |
+          version=$(tr -d '[:space:]' < internal/version/VERSION)
+          mkdir -p "release/v$version"
+          mv dist/* "release/v$version/"
+          CGO_ENABLED=0 go build -o release/fixtureserve ./tools/fixtureserve
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-archives
+          path: release/
+          retention-days: 3
+
+  action:
+    name: GitHub Action against a fixture site
+    needs: release-archives
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # No setup-go: the Action installs the archive this commit builds.
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-archives
+          path: release
       - run: |
-          go run ./tools/fixtureserve -site good -addr 127.0.0.1:8080 &
-          sleep 3
+          chmod +x release/fixtureserve
+          release/fixtureserve -site good -addr 127.0.0.1:8080 &
+          sleep 2
       - id: audit
         uses: ./
         with:
           url: http://127.0.0.1:8080/
           min-score: 90
           allow-private: true
+          release-url: file://${{ github.workspace }}/release
       - run: test "${{ steps.audit.outputs.score }}" = 100
       - name: The job summary is the Markdown report and names every check
         env:
@@ -138,6 +173,7 @@ jobs:
           allow-private: true
           render: true
           report-dir: rendered-report
+          release-url: file://${{ github.workspace }}/release
       - run: |
           test "${{ steps.rendered.outputs.score }}" = 100
           jq -e '.checks[] | select(.id == "text-without-js") | .evidence | any(startswith("rendered page: "))' rendered-report/report.json
