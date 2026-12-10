@@ -12,13 +12,19 @@
     "@semantic-release/release-notes-generator",
     ["@semantic-release/changelog", { "changelogFile": "CHANGELOG.md", "changelogTitle": "# Changelog" }],
     ["@semantic-release/exec", {
-      "prepareCmd": "echo ${nextRelease.version} > internal/version/VERSION && make demo",
+      "prepareCmd": "echo ${nextRelease.version} > internal/version/VERSION && make demo && ./scripts/build-release.sh dist",
       "successCmd": "git tag -f v0 && git push -f origin v0 && echo ${nextRelease.version} > release-version.txt"
     }],
     ["@semantic-release/git", {
       "assets": ["CHANGELOG.md", "internal/version/VERSION", "assets/demo.gif", "assets/demo.png", "docs/walkthrough.mp4"],
       "message": "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
     }],
-    "@semantic-release/github"
+    ["@semantic-release/github", {
+      "assets": [
+        { "path": "dist/*.tar.gz" },
+        { "path": "dist/*.zip" },
+        { "path": "dist/checksums.txt" }
+      ]
+    }]
   ]
 }
