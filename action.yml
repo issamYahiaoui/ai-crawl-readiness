@@ -29,6 +29,14 @@ inputs:
     description: Directory for report.json, report.html and report.md.
     required: false
     default: crawl-ready-report
+  version:
+    description: Release of crawl-ready to download, such as 0.7.0. Defaults to the release the Action's ref points at.
+    required: false
+    default: ""
+  release-url:
+    description: Base URL the release archives and checksums.txt are downloaded from, for a mirror.
+    required: false
+    default: https://github.com/issamYahiaoui/ai-crawl-readiness/releases/download
 
 outputs:
   score:
@@ -47,14 +55,16 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-go@v7
-      with:
-        go-version-file: ${{ github.action_path }}/go.mod
-        cache-dependency-path: ${{ github.action_path }}/go.sum
-    - name: Build crawl-ready
+    - id: install
+      name: Download crawl-ready
       shell: bash
-      working-directory: ${{ github.action_path }}
-      run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "$RUNNER_TEMP/crawl-ready" ./cmd/crawl-ready
+      env:
+        VERSION: ${{ inputs.version }}
+        RELEASE_URL: ${{ inputs.release-url }}
+        DEST: ${{ runner.temp }}/crawl-ready-bin
+      run: |
+        bin=$(bash "$GITHUB_ACTION_PATH/scripts/action-install.sh")
+        echo "path=$bin" >> "$GITHUB_OUTPUT"
     - id: run
       name: Audit ${{ inputs.url }}
       shell: bash
@@ -65,13 +75,14 @@ runs:
         ALLOW_PRIVATE: ${{ inputs.allow-private }}
         RENDER: ${{ inputs.render }}
         REPORT_DIR: ${{ inputs.report-dir }}
+        CRAWL_READY: ${{ steps.install.outputs.path }}
       run: |
         mkdir -p "$REPORT_DIR"
         args=(--min-score "$MIN_SCORE" --timeout "$TIMEOUT" --json "$REPORT_DIR/report.json" --html "$REPORT_DIR/report.html" --markdown "$REPORT_DIR/report.md")
         if [ "$ALLOW_PRIVATE" = "true" ]; then args+=(--allow-private); fi
         if [ "$RENDER" = "true" ]; then args+=(--render); fi
         set +e
-        "$RUNNER_TEMP/crawl-ready" "${args[@]}" "$URL"
+        "$CRAWL_READY" "${args[@]}" "$URL"
         code=$?
         set -e
         if [ -f "$REPORT_DIR/report.json" ]; then
