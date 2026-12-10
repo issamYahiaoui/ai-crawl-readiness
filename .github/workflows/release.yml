@@ -23,7 +23,7 @@ jobs:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.release.outputs.version }}
+      version: ${{ steps.release.outputs.version || steps.recover.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,6 +45,15 @@ jobs:
             git tag v0.0.0 "$(git rev-list --max-parents=0 HEAD | tail -n 1)"
             git push origin v0.0.0
           fi
+      - id: recover
+        name: Publish a version that was tagged but never released
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_AUTHOR_NAME: open-door-release
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: open-door-release
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: ./scripts/recover-release.sh
       - id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -57,18 +66,20 @@ jobs:
             -p @semantic-release/exec@7.1.0 -p @semantic-release/git@11.0.1 semantic-release
           if [ -f release-version.txt ]; then echo "version=$(cat release-version.txt)" >> "$GITHUB_OUTPUT"; fi
       - name: The release carries six archives and checksums.txt
-        if: steps.release.outputs.version != ''
+        if: steps.release.outputs.version != '' || steps.recover.outputs.version != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.release.outputs.version }}
+          VERSIONS: ${{ steps.recover.outputs.version }} ${{ steps.release.outputs.version }}
         run: |
-          names=$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | sort)
-          echo "$names"
-          expected=$(for t in darwin_amd64.tar.gz darwin_arm64.tar.gz linux_amd64.tar.gz \
-            linux_arm64.tar.gz windows_amd64.zip windows_arm64.zip; do
-            echo "crawl-ready_${VERSION}_$t"; done; echo checksums.txt)
-          test "$names" = "$(echo "$expected" | sort)" || {
-            echo "::error::release v$VERSION is missing archives"; exit 1; }
+          for version in $VERSIONS; do
+            names=$(gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | sort)
+            echo "$names"
+            expected=$(for t in darwin_amd64.tar.gz darwin_arm64.tar.gz linux_amd64.tar.gz \
+              linux_arm64.tar.gz windows_amd64.zip windows_arm64.zip; do
+              echo "crawl-ready_${version}_$t"; done; echo checksums.txt)
+            test "$names" = "$(echo "$expected" | sort)" || {
+              echo "::error::release v$version is missing archives"; exit 1; }
+          done
 
   deploy:
     needs: release
