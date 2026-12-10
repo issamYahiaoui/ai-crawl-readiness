@@ -55,6 +55,5 @@ if [ "${DRY_RUN:-}" = 1 ]; then
 fi
 gh release create "$tag" --repo "$repo" --verify-tag --title "$tag" \
   --notes-file "$work/notes.md" "$work"/dist/*
-git tag -f v0 "$tag^{commit}"
-git push -f origin v0
 if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "version=$version" >> "$GITHUB_OUTPUT"; fi
+"$(dirname "$0")/move-v0.sh" "$tag"
