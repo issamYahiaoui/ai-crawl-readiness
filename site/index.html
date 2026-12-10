@@ -74,7 +74,7 @@
 <section class="section">
   <div class="head">
     <h2>How do I run it?</h2>
-    <p>Install the binary with Go, then point it at a page, several pages or a sitemap. Private, loopback and link-local addresses, cloud metadata endpoints included, are refused at connect time.</p>
+    <p>Download the binary for Linux, macOS or Windows from a <a href="https://github.com/issamYahiaoui/ai-crawl-readiness/releases">GitHub release</a> (checksums included) or install it with Go, then point it at a page, several pages or a sitemap. Private, loopback and link-local addresses, cloud metadata endpoints included, are refused at connect time.</p>
   </div>
   <figure class="block">
     <figcaption>Terminal</figcaption>
@@ -96,7 +96,7 @@ crawl-ready --sitemap https://your.site/sitemap.xml --limit 20 --html site.html<
 <section class="section">
   <div class="head">
     <h2>How do I fail a build on it?</h2>
-    <p>The Action writes the JSON, HTML and Markdown reports, uses the Markdown report with every check's evidence as the job summary, and exposes the score as an output.</p>
+    <p>The Action writes the JSON, HTML and Markdown reports, uses the Markdown report with every check's evidence as the job summary, and exposes the score as an output. It downloads the prebuilt binary for the runner and checks its checksum, so it needs no Go toolchain.</p>
   </div>
   <figure class="block">
     <figcaption>.github/workflows/crawl-ready.yml</figcaption>

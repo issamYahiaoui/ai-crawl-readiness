@@ -36,7 +36,15 @@ Reports: the terminal one by default, or `--format json`, `html` or `markdown` o
 
 Add `--render` to also load the page in a local headless Chrome and measure how much of the rendered text is in the raw HTML (`--chrome` or `CHROME_PATH` picks the browser).
 
-No Go? `docker compose up` builds the image, serves a fixture site and audits it; `docker compose run --rm crawl-ready https://your.site/` audits yours.
+No Go? Each [release](https://github.com/issamYahiaoui/ai-crawl-readiness/releases) has archives for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt` (SHA-256):
+
+```sh
+repo=https://github.com/issamYahiaoui/ai-crawl-readiness/releases
+v=$(curl -fsSLo /dev/null -w '%{url_effective}' "$repo/latest"); v=${v##*/v}
+curl -fsSL "$repo/download/v$v/crawl-ready_${v}_linux_amd64.tar.gz" | tar -xz crawl-ready
+```
+
+Or `docker compose up`, which builds the image, serves a fixture site and audits it; `docker compose run --rm crawl-ready https://your.site/` audits yours.
 
 In a workflow:
 
@@ -47,7 +55,9 @@ In a workflow:
     min-score: 80
 ```
 
-The Action writes `crawl-ready-report/report.json`, `report.html` and `report.md`, uses the Markdown report (checks and evidence) as the job summary, and exposes `score`, `report-json`, `report-html` and `report-markdown` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `render` (default false; GitHub-hosted Ubuntu runners have Chrome), `report-dir`.
+The Action writes `crawl-ready-report/report.json`, `report.html` and `report.md`, uses the Markdown report (checks and evidence) as the job summary, and exposes `score`, `report-json`, `report-html` and `report-markdown` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `render` (default false; GitHub-hosted Ubuntu runners have Chrome), `report-dir`, `version` and `release-url`.
+
+The Action does not install Go or compile anything: it downloads the prebuilt binary for the runner (Linux, macOS or Windows, x64 or ARM64) from the release its ref points at, checks it against the release's `checksums.txt`, and fails if the checksum does not match. Pin a release tag (`@v0` or `@v0.7.0`), not a branch or commit between releases, whose binary has not been published yet; `version` picks another release, and `release-url` a mirror that keeps the same layout. See [ADR 0009](docs/adr/0009-prebuilt-release-binaries.md).
 
 ## The headline number
 
@@ -121,6 +131,7 @@ With several URLs, or `--sitemap`, each page runs the same audit, `--concurrency
 - **The playground runs the real audit, not a copy.** Go compiles to a 6 MB WebAssembly module (about 1.7 MB compressed); a reimplementation in JavaScript would be smaller but could drift from the binary. The Worker only fetches. See [ADR 0007](docs/adr/0007-playground-in-the-browser.md).
 - **Status is a shape and a word, never a colour.** The site, the playground and the HTML report use only black, white and grey, dark by default with a switch to light: a filled dot passes, a half-filled dot warns, a diamond fails. Nothing depends on telling colours apart. The stylesheet, script and fonts in `site/` (`ink.css`, `ink.js`, `fonts/`) are shared with sibling projects and kept unchanged; Open Door's own rules are in `site/site.css`. The HTML report inlines both stylesheets and the script, so it looks and behaves like the playground (sortable checks table, a light theme that is remembered) and still loads nothing: it uses the system fonts and reads in full with scripts off. `make style` downloads the shared files again and refreshes the report's copies; a test fails if they drift.
 - **Pages, not a crawl.** It audits the URLs you list or a sitemap names, and does not follow links. A mean over several pages is easier to read than one page's score, and the lowest score points at the page to fix first. See [ADR 0008](docs/adr/0008-several-pages-per-run.md).
+- **The Action downloads a release binary instead of building one.** Installing Go took most of the Action's run time; a checked download takes seconds. The cost is that a ref without a release cannot be used, and that `make release-archives` and CI must keep the six archives building. See [ADR 0009](docs/adr/0009-prebuilt-release-binaries.md).
 - **One runtime dependency**, `golang.org/x/net/html`. See [ADR 0001](docs/adr/0001-go-binary-ports-and-adapters.md) and [ADR 0005](docs/adr/0005-generated-numbers-and-releases.md).
 
 ## Compared with other tools
@@ -150,7 +161,7 @@ Bug reports and ideas are welcome in [issues](https://github.com/issamYahiaoui/a
 
 ## Development
 
-`make dev` serves a fixture site and audits it; `make lint typecheck test` is what CI runs (the site's Worker and its tests live in [`site/`](site) and need Node 22 with pnpm through `corepack enable`). `make e2e` builds the site and drives the playground in Chromium. The fixture sites in [`testdata/sites`](testdata/sites) cover every check. `make demo` regenerates the GIF and the walkthrough from the VHS tapes in [`demo/`](demo) (needs `vhs`, `ttyd`, `ffmpeg`, `jq`).
+`make dev` serves a fixture site and audits it; `make lint typecheck test` is what CI runs (the site's Worker and its tests live in [`site/`](site) and need Node 22 with pnpm through `corepack enable`). `make e2e` builds the site and drives the playground in Chromium. `make release-archives` builds the six release archives and `checksums.txt` into `dist/`, as each release does. The fixture sites in [`testdata/sites`](testdata/sites) cover every check. `make demo` regenerates the GIF and the walkthrough from the VHS tapes in [`demo/`](demo) (needs `vhs`, `ttyd`, `ffmpeg`, `jq`).
 
 ## License
 
