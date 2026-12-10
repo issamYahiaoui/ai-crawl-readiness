@@ -13,7 +13,7 @@
     ["@semantic-release/changelog", { "changelogFile": "CHANGELOG.md", "changelogTitle": "# Changelog" }],
     ["@semantic-release/exec", {
       "prepareCmd": "echo ${nextRelease.version} > internal/version/VERSION && make demo && ./scripts/build-release.sh dist",
-      "successCmd": "git tag -f v0 && git push -f origin v0 && echo ${nextRelease.version} > release-version.txt"
+      "successCmd": "echo ${nextRelease.version} > release-version.txt && ./scripts/move-v0.sh v${nextRelease.version}"
     }],
     ["@semantic-release/git", {
       "assets": ["CHANGELOG.md", "internal/version/VERSION", "assets/demo.gif", "assets/demo.png", "docs/walkthrough.mp4"],
