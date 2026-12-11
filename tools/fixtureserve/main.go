@@ -17,12 +17,17 @@ func main() {
 	site := flag.String("site", "good", "fixture site under testdata/sites")
 	addr := flag.String("addr", "127.0.0.1:8080", "listen address")
 	delay := flag.Duration("delay", 0, "delay before every response")
+	deny := flag.String("deny-agent", "", "answer 403 to requests whose User-Agent contains this, such as GPTBot")
 	check := flag.String("check", "", "instead of serving, exit 0 if this URL answers 200 (for health checks)")
 	flag.Parse()
 	if *check != "" {
 		os.Exit(healthy(*check))
 	}
-	srv := &http.Server{Addr: *addr, Handler: testsite.Handler(testsite.Dir(*site), *delay), ReadHeaderTimeout: 5 * time.Second}
+	handler := testsite.Handler(testsite.Dir(*site), *delay)
+	if *deny != "" {
+		handler = testsite.DenyAgent(handler, *deny)
+	}
+	srv := &http.Server{Addr: *addr, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 	log.Printf("serving %s on http://%s", *site, *addr)
 	log.Fatal(srv.ListenAndServe())
 }

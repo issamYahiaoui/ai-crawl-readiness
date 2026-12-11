@@ -25,6 +25,10 @@ inputs:
     description: Also render the page in the runner's Chrome and measure how much of its text is in the raw HTML.
     required: false
     default: "false"
+  as:
+    description: Also fetch the page with this crawler's user agent, such as GPTBot, and warn when it is answered differently.
+    required: false
+    default: ""
   report-dir:
     description: Directory for report.json, report.html and report.md.
     required: false
@@ -74,6 +78,7 @@ runs:
         TIMEOUT: ${{ inputs.timeout }}
         ALLOW_PRIVATE: ${{ inputs.allow-private }}
         RENDER: ${{ inputs.render }}
+        AS: ${{ inputs.as }}
         REPORT_DIR: ${{ inputs.report-dir }}
         CRAWL_READY: ${{ steps.install.outputs.path }}
       run: |
@@ -81,6 +86,7 @@ runs:
         args=(--min-score "$MIN_SCORE" --timeout "$TIMEOUT" --json "$REPORT_DIR/report.json" --html "$REPORT_DIR/report.html" --markdown "$REPORT_DIR/report.md")
         if [ "$ALLOW_PRIVATE" = "true" ]; then args+=(--allow-private); fi
         if [ "$RENDER" = "true" ]; then args+=(--render); fi
+        if [ -n "$AS" ]; then args+=(--as "$AS"); fi
         set +e
         "$CRAWL_READY" "${args[@]}" "$URL"
         code=$?

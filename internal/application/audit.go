@@ -26,6 +26,13 @@ type Renderer interface {
 	Render(ctx context.Context, rawURL string) ([]byte, error)
 }
 
+// CrawlerFetch fetches the page a second time as one crawler: Fetcher sends
+// Crawler.UserAgent. The page-access check then reports any difference.
+type CrawlerFetch struct {
+	Crawler domain.Crawler
+	Fetcher Fetcher
+}
+
 // ErrInvalidURL is returned when the target is not an absolute http or https URL.
 var ErrInvalidURL = errors.New("invalid URL")
 
@@ -44,7 +51,8 @@ const maxSitemaps = 3
 // Auditor runs every check against one URL.
 type Auditor struct {
 	Fetcher  Fetcher
-	Renderer Renderer // optional
+	Renderer Renderer      // optional
+	As       *CrawlerFetch // optional
 	Tool     string
 	Now      func() time.Time
 }
@@ -59,13 +67,16 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 	started := now()
 	requested := target.String()
 
-	var page, robots, llms domain.Fetched
+	var page, robots, llms, asCrawler domain.Fetched
 	var pageErr, renderErr error
 	var rendered []byte
 	var wg sync.WaitGroup
 	wg.Go(func() { page, pageErr = a.Fetcher.Fetch(ctx, target.String()) })
 	if a.Renderer != nil {
 		wg.Go(func() { rendered, renderErr = a.Renderer.Render(ctx, target.String()) })
+	}
+	if a.As != nil {
+		wg.Go(func() { asCrawler = fetchSoft(ctx, a.As.Fetcher, target.String()) })
 	}
 	wg.Go(func() { robots = a.fetchSoft(ctx, resolve(target, "/robots.txt")) })
 	wg.Go(func() { llms = a.fetchSoft(ctx, resolve(target, "/llms.txt")) })
@@ -88,7 +99,7 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 	sitemaps, declared := a.fetchSitemaps(ctx, target, robots)
 
 	checks := []domain.Result{
-		domain.PageAccessCheck(page, parsed),
+		a.accessCheck(page, parsed, asCrawler),
 		answer,
 		training,
 		domain.SitemapCheck(sitemaps, declared, page.URL),
@@ -125,9 +136,22 @@ func (a Auditor) textCheck(raw domain.Page, rendered []byte, renderErr error) do
 	return domain.TextCheckRendered(raw, page)
 }
 
+// accessCheck adds the crawler's fetch to the page-access check when one ran.
+func (a Auditor) accessCheck(page domain.Fetched, parsed domain.Page, asCrawler domain.Fetched) domain.Result {
+	base := domain.PageAccessCheck(page, parsed)
+	if a.As == nil {
+		return base
+	}
+	return domain.CrawlerAccess(base, page, parsed, a.As.Crawler, asCrawler)
+}
+
 // fetchSoft turns a transport error into a Fetched value, so a check can report it.
 func (a Auditor) fetchSoft(ctx context.Context, u string) domain.Fetched {
-	res, err := a.Fetcher.Fetch(ctx, u)
+	return fetchSoft(ctx, a.Fetcher, u)
+}
+
+func fetchSoft(ctx context.Context, f Fetcher, u string) domain.Fetched {
+	res, err := f.Fetch(ctx, u)
 	if err != nil {
 		return domain.Fetched{URL: u, Err: err.Error()}
 	}

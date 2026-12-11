@@ -177,3 +177,21 @@ jobs:
       - run: |
           test "${{ steps.rendered.outputs.score }}" = 100
           jq -e '.checks[] | select(.id == "text-without-js") | .evidence | any(startswith("rendered page: "))' rendered-report/report.json
+      - name: Serve the fixture behind a rule that answers 403 to GPTBot
+        run: |
+          release/fixtureserve -site good -addr 127.0.0.1:8081 -deny-agent GPTBot &
+          sleep 2
+      - id: as-crawler
+        uses: ./
+        with:
+          url: http://127.0.0.1:8081/
+          min-score: 90
+          allow-private: true
+          as: GPTBot
+          report-dir: as-report
+          release-url: file://${{ github.workspace }}/release
+      - name: The page-access check warns and names the 403
+        run: |
+          test "${{ steps.as-crawler.outputs.score }}" = 95
+          jq -e '.checks[] | select(.id == "page-access") | .status == "warn"' as-report/report.json
+          jq -e '.checks[] | select(.id == "page-access") | .evidence | any(contains("HTTP 403 instead of 200"))' as-report/report.json

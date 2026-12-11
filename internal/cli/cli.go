@@ -15,6 +15,7 @@ import (
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/adapters/chrome"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/adapters/httpfetch"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/application"
+	"github.com/issamYahiaoui/ai-crawl-readiness/internal/domain"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/report"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/version"
 )
@@ -52,6 +53,7 @@ type options struct {
 	minScore     int
 	timeout      time.Duration
 	userAgent    string
+	as           string
 	allowPrivate bool
 	render       bool
 	chromePath   string
@@ -109,6 +111,17 @@ func newAuditor(opts options, env Env) (application.Auditor, int) {
 	auditor := application.Auditor{
 		Fetcher: newFetcher(httpfetch.Options{UserAgent: opts.userAgent, Timeout: opts.timeout, AllowPrivate: opts.allowPrivate}),
 		Tool:    version.Tool(),
+	}
+	if opts.as != "" {
+		crawler, err := domain.FindCrawler(opts.as)
+		if err != nil {
+			_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: --as: %v\n", err)
+			return auditor, ExitUsage
+		}
+		auditor.As = &application.CrawlerFetch{
+			Crawler: crawler,
+			Fetcher: newFetcher(httpfetch.Options{UserAgent: crawler.UserAgent, Timeout: opts.timeout, AllowPrivate: opts.allowPrivate}),
+		}
 	}
 	if opts.render {
 		path, err := chrome.Find(opts.chromePath)
@@ -216,6 +229,7 @@ func parse(args []string, stderr io.Writer) (options, []string, error) {
 	fs.IntVar(&o.minScore, "min-score", 0, "exit with code 1 when the score is below this (0 to 100)")
 	fs.DurationVar(&o.timeout, "timeout", httpfetch.DefaultTimeout, "timeout per request")
 	fs.StringVar(&o.userAgent, "user-agent", version.UserAgent(), "User-Agent header to send")
+	fs.StringVar(&o.as, "as", "", "also fetch the page with this crawler's user agent, such as GPTBot, and report any difference")
 	fs.BoolVar(&o.allowPrivate, "allow-private", false, "allow private and loopback addresses (local testing only)")
 	fs.BoolVar(&o.render, "render", false, "also render the page in a local headless Chrome and measure how much of its text is in the raw HTML")
 	fs.StringVar(&o.chromePath, "chrome", "", "Chrome or Chromium executable for --render (default: $CHROME_PATH, then PATH)")
@@ -263,7 +277,7 @@ func takesValue(flagArg string) bool {
 		return false
 	}
 	switch strings.TrimLeft(flagArg, "-") {
-	case "format", "json", "html", "markdown", "min-score", "timeout", "user-agent", "chrome", "sitemap", "limit", "concurrency":
+	case "format", "json", "html", "markdown", "min-score", "timeout", "user-agent", "as", "chrome", "sitemap", "limit", "concurrency":
 		return true
 	}
 	return false
