@@ -36,6 +36,12 @@ Reports: the terminal one by default, or `--format json`, `html` or `markdown` o
 
 Add `--render` to also load the page in a local headless Chrome and measure how much of the rendered text is in the raw HTML (`--chrome` or `CHROME_PATH` picks the browser).
 
+Add `--as GPTBot` (or any crawler below that fetches pages) to fetch the page a second time with that crawler's user agent. Some CDNs and firewalls block AI user agents whatever `robots.txt` says; when the crawler gets another status, another final URL or less than 90% of the text, the page-access check names the difference and warns:
+
+```sh
+crawl-ready https://your.site/ --as GPTBot
+```
+
 No Go? Each [release](https://github.com/issamYahiaoui/ai-crawl-readiness/releases) has archives for Linux, macOS and Windows on amd64 and arm64, with `checksums.txt` (SHA-256):
 
 ```sh
@@ -55,7 +61,7 @@ In a workflow:
     min-score: 80
 ```
 
-The Action writes `crawl-ready-report/report.json`, `report.html` and `report.md`, uses the Markdown report (checks and evidence) as the job summary, and exposes `score`, `report-json`, `report-html` and `report-markdown` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `render` (default false; GitHub-hosted Ubuntu runners have Chrome), `report-dir`, `version` and `release-url`.
+The Action writes `crawl-ready-report/report.json`, `report.html` and `report.md`, uses the Markdown report (checks and evidence) as the job summary, and exposes `score`, `report-json`, `report-html` and `report-markdown` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `render` (default false; GitHub-hosted Ubuntu runners have Chrome), `as` (a crawler token, default none), `report-dir`, `version` and `release-url`.
 
 The Action does not install Go or compile anything: it downloads the prebuilt binary for the runner (Linux, macOS or Windows, x64 or ARM64) from the release its ref points at, checks it against the release's `checksums.txt`, and fails if the checksum does not match. Pin a release tag (`@v0` or `@v0.7.0`), not a branch or commit between releases, whose binary has not been published yet; `version` picks another release, and `release-url` a mirror that keeps the same layout. See [ADR 0009](docs/adr/0009-prebuilt-release-binaries.md).
 
@@ -68,12 +74,12 @@ A full audit (page, `robots.txt`, `llms.txt` and sitemap: four requests, three o
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 3002 lines of Go in 29 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Source | 3130 lines of Go in 30 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
 | Playground web code | 507 lines of TypeScript and JavaScript, plus 286 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
-| Tests | 2009 lines of Go in 21 files | `scc` code lines of `_test.go` files and `internal/testsite` |
-| Test count | 117 | passing tests and subtests in `go test -json ./...` |
-| Coverage | 91.9% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 5.2 s | `go test -count=1 ./...`, on the machine below |
+| Tests | 2215 lines of Go in 24 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 131 | passing tests and subtests in `go test -json ./...` |
+| Coverage | 92.2% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 4.9 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 10.4 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
 | Time per site, overhead (no added latency) | p50 0.91 ms, p95 1.75 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
@@ -88,7 +94,7 @@ Regenerate with `make bench` (timings) and `make stats` (everything else). CI fa
 
 | Check | Weight | Pass | Warn | Fail |
 |---|---|---|---|---|
-| Page access | 10 | 2xx HTML, indexable | `nosnippet` or `noai` | non-2xx, not HTML, `noindex` |
+| Page access | 10 | 2xx HTML, indexable | `nosnippet` or `noai`; with `--as`, the crawler is answered differently | non-2xx, not HTML, `noindex` |
 | Answer engines in `robots.txt` | 25 | all 11 allowed | some blocked | all blocked, or `robots.txt` answers 5xx |
 | Training crawlers in `robots.txt` | 5 | all 8 allowed | any blocked | never |
 | Sitemap | 10 | declared in `robots.txt` and readable | only at `/sitemap.xml` | missing or unreadable |
@@ -99,7 +105,7 @@ Regenerate with `make bench` (timings) and `make stats` (everything else). CI fa
 | Question-style headings | 5 | at least one | headings, no questions | no headings |
 | Visible dates | 5 | a date in the visible text or a `<time>` | date only in metadata | none |
 
-Answer engines: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Googlebot (AI Overviews), Bingbot (Copilot), DuckAssistBot, MistralAI-User, meta-externalfetcher. Training crawlers: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent, Amazonbot. `robots.txt` is evaluated per RFC 9309: the crawler's own group if there is one, otherwise `*`; longest match wins, `Allow` wins a tie; `*` and `$` are supported.
+Answer engines: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Googlebot (AI Overviews), Bingbot (Copilot), DuckAssistBot, MistralAI-User, meta-externalfetcher. Training crawlers: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent, Amazonbot. `--as` accepts every one of them except Google-Extended and Applebot-Extended, which are `robots.txt` tokens only and never fetch pages; the user agent sent is the one each operator publishes, shown in the evidence. `robots.txt` is evaluated per RFC 9309: the crawler's own group if there is one, otherwise `*`; longest match wins, `Allow` wins a tie; `*` and `$` are supported.
 
 Score: a pass earns the check's weight, a warn half, a fail nothing. Exit codes: 0 ok, 1 below `--min-score`, 2 usage error, 3 the page, one of several pages, or the sitemap could not be fetched (including a refused address).
 
@@ -131,6 +137,7 @@ With several URLs, or `--sitemap`, each page runs the same audit, `--concurrency
 - **The playground runs the real audit, not a copy.** Go compiles to a 6 MB WebAssembly module (about 1.7 MB compressed); a reimplementation in JavaScript would be smaller but could drift from the binary. The Worker only fetches. See [ADR 0007](docs/adr/0007-playground-in-the-browser.md).
 - **Status is a shape and a word, never a colour.** The site, the playground and the HTML report use only black, white and grey, dark by default with a switch to light: a filled dot passes, a half-filled dot warns, a diamond fails. Nothing depends on telling colours apart. The stylesheet, script and fonts in `site/` (`ink.css`, `ink.js`, `fonts/`) are shared with sibling projects and kept unchanged; Open Door's own rules are in `site/site.css`. The HTML report inlines both stylesheets and the script, so it looks and behaves like the playground (sortable checks table, a light theme that is remembered) and still loads nothing: it uses the system fonts and reads in full with scripts off. `make style` downloads the shared files again and refreshes the report's copies; a test fails if they drift.
 - **Pages, not a crawl.** It audits the URLs you list or a sitemap names, and does not follow links. A mean over several pages is easier to read than one page's score, and the lowest score points at the page to fix first. See [ADR 0008](docs/adr/0008-several-pages-per-run.md).
+- **`--as` compares two fetches instead of trusting `robots.txt`.** A firewall or CDN rule that blocks an AI user agent never shows up in `robots.txt`, so the page is fetched a second time with the crawler's published user agent and the answers are compared. It cannot see blocks by IP range, which is how some operators verify their crawlers, so a pass means "not blocked by user agent", not "reachable by the crawler". See [ADR 0010](docs/adr/0010-fetch-as-a-crawler.md).
 - **The Action downloads a release binary instead of building one.** Installing Go took most of the Action's run time; a checked download takes seconds. The cost is that a ref without a release cannot be used, and that `make release-archives` and CI must keep the six archives building. See [ADR 0009](docs/adr/0009-prebuilt-release-binaries.md).
 - **One runtime dependency**, `golang.org/x/net/html`. See [ADR 0001](docs/adr/0001-go-binary-ports-and-adapters.md) and [ADR 0005](docs/adr/0005-generated-numbers-and-releases.md).
 
