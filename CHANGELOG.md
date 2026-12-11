@@ -1,5 +1,13 @@
 # Changelog
 
+# [0.8.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.7.1...v0.8.0) (2026-12-11)
+
+### Features
+
+* **action:** add the as input ([d31c306](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/d31c3068a13da510d80231252b4821a23d815a77))
+* **cli:** add --as to fetch the page as a named crawler ([652be94](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/652be94d9f4b851937233dd314e208f45b9b7c3e))
+* **domain:** compare a page fetched with a crawler's user agent ([63e219f](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/63e219f4d2408ecb659cb4e512bb1268add9e984))
+
 ## [0.7.1](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.7.0...v0.7.1) (2026-12-10)
 
 ### Bug Fixes
