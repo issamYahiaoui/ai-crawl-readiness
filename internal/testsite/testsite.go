@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -35,6 +36,21 @@ func Handler(dir string, delay time.Duration) http.Handler {
 		}
 		w.Header().Set("Content-Type", ctype)
 		_, _ = w.Write(body)
+	})
+}
+
+// DenyAgent answers 403 to every request whose User-Agent contains token, ignoring
+// case, and passes the others to next: a firewall rule that blocks one crawler.
+func DenyAgent(next http.Handler, token string) http.Handler {
+	token = strings.ToLower(token)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(strings.ToLower(r.UserAgent()), token) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte("<!doctype html><title>Access denied</title><p>Access denied.</p>"))
+			return
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 
