@@ -1,0 +1,45 @@
+name: Crawler list
+
+# Lists the crawler names in the community ai.robots.txt list that crawlers.json
+# does not have. It informs and never fails: deciding which bots matter for
+# answer engines is a review, not a sync.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diff:
+    name: New names in ai.robots.txt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Compare crawlers.json with ai.robots.txt
+        run: |
+          url=https://raw.githubusercontent.com/ai-robots-txt/ai.robots.txt/main/robots.json
+          if ! curl -fsSL --retry 3 --max-time 30 -o "$RUNNER_TEMP/robots.json" "$url"; then
+            echo "::warning::could not download $url; nothing compared"
+            exit 0
+          fi
+          if ! go run ./tools/crawlerdiff -upstream "$RUNNER_TEMP/robots.json" > "$RUNNER_TEMP/diff.txt"; then
+            echo "::warning::robots.json from ai.robots.txt could not be read; nothing compared"
+            exit 0
+          fi
+          cat "$RUNNER_TEMP/diff.txt"
+          echo "::notice::$(head -n 1 "$RUNNER_TEMP/diff.txt")"
+          {
+            echo '## Crawler names in ai.robots.txt and not in crawlers.json'
+            echo
+            echo '```text'
+            cat "$RUNNER_TEMP/diff.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
