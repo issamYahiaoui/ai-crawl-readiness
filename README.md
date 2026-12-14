@@ -74,12 +74,12 @@ A full audit (page, `robots.txt`, `llms.txt` and sitemap: four requests, three o
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 3130 lines of Go in 30 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Source | 3174 lines of Go in 31 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
 | Playground web code | 507 lines of TypeScript and JavaScript, plus 286 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
-| Tests | 2215 lines of Go in 24 files | `scc` code lines of `_test.go` files and `internal/testsite` |
-| Test count | 131 | passing tests and subtests in `go test -json ./...` |
-| Coverage | 92.2% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 4.9 s | `go test -count=1 ./...`, on the machine below |
+| Tests | 2287 lines of Go in 25 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 149 | passing tests and subtests in `go test -json ./...` |
+| Coverage | 92.3% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 4.8 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 10.4 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
 | Time per site, overhead (no added latency) | p50 0.91 ms, p95 1.75 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
@@ -160,7 +160,7 @@ With several URLs, or `--sitemap`, each page runs the same audit, `--concurrency
 - For non-English pages, the question-heading check only knows English question words.
 
 > [!NOTE]
-> The crawler list changes as vendors add and rename bots. It is a plain Go slice in [`internal/domain/robots_check.go`](internal/domain/robots_check.go); a pull request is the update mechanism.
+> The crawler list changes as vendors add and rename bots. It is data, in [`internal/domain/crawlers.json`](internal/domain/crawlers.json): token, operator, purpose, user agent and documentation link for each, compiled into the binary. A weekly workflow lists the names in [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt) that it lacks; a pull request is the update mechanism. See [ADR 0011](docs/adr/0011-crawler-list-as-data.md).
 
 ## Contributing
 
