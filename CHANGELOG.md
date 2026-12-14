@@ -1,5 +1,11 @@
 # Changelog
 
+# [0.9.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.8.0...v0.9.0) (2026-12-14)
+
+### Features
+
+* **domain:** load the crawler list from an embedded JSON file ([a486fa6](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/a486fa6fac6e144d0d736ed5f23e4024f922c387))
+
 # [0.8.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.7.1...v0.8.0) (2026-12-11)
 
 ### Features
