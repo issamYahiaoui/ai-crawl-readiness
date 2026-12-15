@@ -1,0 +1,5 @@
+# Everyone may read everything except drafts.
+User-agent: *
+Disallow: /drafts/
+
+Sitemap: {{ORIGIN}}/sitemap.xml

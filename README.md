@@ -67,25 +67,25 @@ The Action does not install Go or compile anything: it downloads the prebuilt bi
 
 ## The headline number
 
-A full audit (page, `robots.txt`, `llms.txt` and sitemap: four requests, three of them in parallel) costs under a millisecond of the tool's own time at the median. Against a server that takes 50 ms per response it takes two round trips, about 102 ms. Reproduce with `make bench`; the exact figures, machine and commit are in the table below.
+A full audit of the fixture site (page, `robots.txt`, `llms.txt`, `llms-full.txt`, the sitemap and the two pages `llms.txt` links to: seven requests in two parallel rounds) costs about a millisecond of the tool's own time at the median. Against a server that takes 50 ms per response it takes two round trips, about 102 ms. Reproduce with `make bench`; the exact figures, machine and commit are in the table below.
 
 ## By the numbers
 
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 3174 lines of Go in 31 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Source | 3312 lines of Go in 32 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
 | Playground web code | 507 lines of TypeScript and JavaScript, plus 286 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
-| Tests | 2287 lines of Go in 25 files | `scc` code lines of `_test.go` files and `internal/testsite` |
-| Test count | 149 | passing tests and subtests in `go test -json ./...` |
-| Coverage | 92.3% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 4.8 s | `go test -count=1 ./...`, on the machine below |
+| Tests | 2451 lines of Go in 27 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 156 | passing tests and subtests in `go test -json ./...` |
+| Coverage | 92.5% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 5.2 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
-| Binary size | 10.4 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
-| Time per site, overhead (no added latency) | p50 0.91 ms, p95 1.75 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
-| Time per site, 50 ms per response | p50 102.29 ms, p95 102.88 ms | 50 runs after 5 warm-up, 4 requests per audit, fixture site on loopback |
+| Binary size | 10.5 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
+| Time per site, overhead (no added latency) | p50 1.18 ms, p95 4.04 ms | 50 runs after 5 warm-up, 7 requests per audit, fixture site on loopback |
+| Time per site, 50 ms per response | p50 102.37 ms, p95 103.01 ms | 50 runs after 5 warm-up, 7 requests per audit, fixture site on loopback |
 
-Benchmarks: `make bench` on Intel(R) Xeon(R) Processor @ 2.10GHz, 4 cores, linux/amd64, go1.27.4, commit `e0d7bff`, 2026-12-08. Raw timings: [`bench/results.json`](bench/results.json).
+Benchmarks: `make bench` on Intel(R) Xeon(R) Processor @ 2.30GHz, 4 cores, linux/amd64, go1.27.4, commit `244206d`, 2026-12-15. Raw timings: [`bench/results.json`](bench/results.json).
 <!-- STATS:END -->
 
 Regenerate with `make bench` (timings) and `make stats` (everything else). CI fails when the table is out of date.
@@ -101,7 +101,7 @@ Regenerate with `make bench` (timings) and `make stats` (everything else). CI fa
 | Text without JavaScript | 25 | 150+ words, 25%+ text share | under 150 words or under 25% share | under 50 words |
 | Text without JavaScript, `--render` | 25 | 150+ words, 90%+ of rendered words in the raw HTML | under 150 words or under 90% | under 50 words or under 50% |
 | JSON-LD | 10 | a valid block with `@type` | blocks without a valid `@type` | none |
-| `llms.txt` | 5 | H1 title and links | HTML soft 404, no title or no links | missing |
+| `llms.txt` | 5 | H1 title and links, and the first 10 links resolve | HTML soft 404, no title, no links, a link that does not resolve, or only `llms-full.txt` | missing |
 | Question-style headings | 5 | at least one | headings, no questions | no headings |
 | Visible dates | 5 | a date in the visible text or a `<time>` | date only in metadata | none |
 
@@ -115,8 +115,9 @@ Score: a pass earns the check's weight, a warn half, a fail nothing. Exit codes:
 flowchart LR
   CLI["cli: flags, exit codes"] --> UC["application: Audit"]
   UC -->|Fetcher port| HTTP["adapters/httpfetch<br/>address guard at connect time"]
-  HTTP --> P["page"] & R["robots.txt"] & L["llms.txt"]
+  HTTP --> P["page"] & R["robots.txt"] & L["llms.txt"] & LF["llms-full.txt"]
   R -->|Sitemap lines| S["sitemap(s)"]
+  L -->|"Markdown links (first 10)"| LL["linked pages"]
   UC -.->|"Renderer port (--render)"| CH["adapters/chrome<br/>headless Chrome over DevTools,<br/>traffic through the guard proxy"]
   UC --> D["domain: 9 checks + score<br/>(no I/O)"]
   D --> REP["report: text, JSON, HTML"]
@@ -124,9 +125,9 @@ flowchart LR
 
 The [playground](https://open-door.mr-issam-yahiaoui.workers.dev/playground) runs the same `application` and `domain` code compiled to WebAssembly in the browser (`cmd/playground-wasm`). Pasted HTML and `robots.txt` are served to the audit from memory (`adapters/memfetch`), so they never leave the browser. For a live URL the audit reads each document through the site's Worker endpoint, `POST /api/fetch`, because a browser cannot read other origins; the Worker resolves the host over DNS over HTTPS and refuses private, loopback, link-local and metadata addresses for every DNS answer and every redirect hop, caps each response at 2 MB and 10 s, rate limits per client, and stores nothing. See [ADR 0007](docs/adr/0007-playground-in-the-browser.md).
 
-The page, `robots.txt` and `llms.txt` are fetched in parallel; the sitemap follows because `robots.txt` says where it is. If the page redirects to another origin, `robots.txt` and `llms.txt` are fetched again from there. The HTML is parsed with scripting disabled, as a crawler without JavaScript would see it. With `--render`, a headless Chrome loads the page at the same time, waits for the network to go idle (at most 5 s after the load event), and returns its DOM; the text check then reports the share of rendered words that are also in the raw HTML.
+The page, `robots.txt`, `llms.txt` and `llms-full.txt` are fetched in parallel. Then, also in parallel, the sitemap (because `robots.txt` says where it is) and the first 10 pages `llms.txt` links to; a link that answers with an error status after redirects, or cannot be fetched (including a refused address), is named in the evidence and makes the check warn. `llms-full.txt` is optional: it is reported in the evidence, and lifts a missing `llms.txt` from fail to warn. If the page redirects to another origin, `robots.txt` and both `llms.txt` files are fetched again from there. The HTML is parsed with scripting disabled, as a crawler without JavaScript would see it. With `--render`, a headless Chrome loads the page at the same time, waits for the network to go idle (at most 5 s after the load event), and returns its DOM; the text check then reports the share of rendered words that are also in the raw HTML.
 
-With several URLs, or `--sitemap`, each page runs the same audit, `--concurrency` pages at a time (default 4, at most 16). `--sitemap` reads up to `--limit` page URLs (default 10, at most 500) from a sitemap, following a sitemap index one level deep. Requests the pages share, such as one origin's `robots.txt`, `llms.txt` and sitemap, are made once per run. The JSON report then holds `pages` (one full report each), `errors` (pages that could not be fetched, left out of the scores), `score` (the rounded mean) and `lowest_score`. The terminal report lists each page's score and the checks that did not pass; the JSON and HTML reports carry every check and its evidence. See [ADR 0008](docs/adr/0008-several-pages-per-run.md).
+With several URLs, or `--sitemap`, each page runs the same audit, `--concurrency` pages at a time (default 4, at most 16). `--sitemap` reads up to `--limit` page URLs (default 10, at most 500) from a sitemap, following a sitemap index one level deep. Requests the pages share, such as one origin's `robots.txt`, `llms.txt` files, the pages `llms.txt` links to and the sitemap, are made once per run. The JSON report then holds `pages` (one full report each), `errors` (pages that could not be fetched, left out of the scores), `score` (the rounded mean) and `lowest_score`. The terminal report lists each page's score and the checks that did not pass; the JSON and HTML reports carry every check and its evidence. See [ADR 0008](docs/adr/0008-several-pages-per-run.md).
 
 ## Design decisions and tradeoffs
 
@@ -138,6 +139,7 @@ With several URLs, or `--sitemap`, each page runs the same audit, `--concurrency
 - **Status is a shape and a word, never a colour.** The site, the playground and the HTML report use only black, white and grey, dark by default with a switch to light: a filled dot passes, a half-filled dot warns, a diamond fails. Nothing depends on telling colours apart. The stylesheet, script and fonts in `site/` (`ink.css`, `ink.js`, `fonts/`) are shared with sibling projects and kept unchanged; Open Door's own rules are in `site/site.css`. The HTML report inlines both stylesheets and the script, so it looks and behaves like the playground (sortable checks table, a light theme that is remembered) and still loads nothing: it uses the system fonts and reads in full with scripts off. `make style` downloads the shared files again and refreshes the report's copies; a test fails if they drift.
 - **Pages, not a crawl.** It audits the URLs you list or a sitemap names, and does not follow links. A mean over several pages is easier to read than one page's score, and the lowest score points at the page to fix first. See [ADR 0008](docs/adr/0008-several-pages-per-run.md).
 - **`--as` compares two fetches instead of trusting `robots.txt`.** A firewall or CDN rule that blocks an AI user agent never shows up in `robots.txt`, so the page is fetched a second time with the crawler's published user agent and the answers are compared. It cannot see blocks by IP range, which is how some operators verify their crawlers, so a pass means "not blocked by user agent", not "reachable by the crawler". See [ADR 0010](docs/adr/0010-fetch-as-a-crawler.md).
+- **`llms.txt` links are fetched, not audited.** The first 10 are requested to see that they resolve, because a file that points to dead pages misleads the models that read it; they are not scored as pages. A 200 page that says "not found" passes. See [ADR 0012](docs/adr/0012-llms-txt-links-and-full-text.md).
 - **The Action downloads a release binary instead of building one.** Installing Go took most of the Action's run time; a checked download takes seconds. The cost is that a ref without a release cannot be used, and that `make release-archives` and CI must keep the six archives building. See [ADR 0009](docs/adr/0009-prebuilt-release-binaries.md).
 - **One runtime dependency**, `golang.org/x/net/html`. See [ADR 0001](docs/adr/0001-go-binary-ports-and-adapters.md) and [ADR 0005](docs/adr/0005-generated-numbers-and-releases.md).
 

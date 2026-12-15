@@ -57,7 +57,8 @@ type Auditor struct {
 	Now      func() time.Time
 }
 
-// Audit fetches the page, robots.txt, llms.txt and the sitemap, and grades them.
+// Audit fetches the page, robots.txt, llms.txt, llms-full.txt and the sitemap,
+// and grades them. The links in llms.txt are fetched once llms.txt is read.
 func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error) {
 	target, err := parseTarget(rawURL)
 	if err != nil {
@@ -67,7 +68,7 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 	started := now()
 	requested := target.String()
 
-	var page, robots, llms, asCrawler domain.Fetched
+	var page, robots, llms, llmsFull, asCrawler domain.Fetched
 	var pageErr, renderErr error
 	var rendered []byte
 	var wg sync.WaitGroup
@@ -80,6 +81,7 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 	}
 	wg.Go(func() { robots = a.fetchSoft(ctx, resolve(target, "/robots.txt")) })
 	wg.Go(func() { llms = a.fetchSoft(ctx, resolve(target, "/llms.txt")) })
+	wg.Go(func() { llmsFull = a.fetchSoft(ctx, resolve(target, "/llms-full.txt")) })
 	wg.Wait()
 	if pageErr != nil {
 		return domain.Report{}, &PageError{URL: target.String(), Err: pageErr}
@@ -89,14 +91,20 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 	if err != nil {
 		return domain.Report{}, &PageError{URL: target.String(), Err: err}
 	}
-	// Robots rules and llms.txt belong to the origin the page redirected to.
+	// Robots rules and the llms.txt files belong to the origin the page redirected to.
 	if final, err := url.Parse(page.URL); err == nil && final.Host != "" && (final.Host != target.Host || final.Scheme != target.Scheme) {
 		target = final
 		robots = a.fetchSoft(ctx, resolve(target, "/robots.txt"))
 		llms = a.fetchSoft(ctx, resolve(target, "/llms.txt"))
+		llmsFull = a.fetchSoft(ctx, resolve(target, "/llms-full.txt"))
 	}
 	answer, training := domain.RobotsCheck(robots, pathOf(target))
-	sitemaps, declared := a.fetchSitemaps(ctx, target, robots)
+	var sitemaps []domain.Fetched
+	var declared bool
+	var links []domain.LinkedDoc
+	wg.Go(func() { sitemaps, declared = a.fetchSitemaps(ctx, target, robots) })
+	wg.Go(func() { links = a.fetchLinks(ctx, domain.LLMsTxtLinks(llms)) })
+	wg.Wait()
 
 	checks := []domain.Result{
 		a.accessCheck(page, parsed, asCrawler),
@@ -105,7 +113,7 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 		domain.SitemapCheck(sitemaps, declared, page.URL),
 		a.textCheck(parsed, rendered, renderErr),
 		domain.JSONLDCheck(parsed),
-		domain.LLMsTxtCheck(llms),
+		domain.LLMsTxtCheck(domain.LLMsTxt{Index: llms, Full: llmsFull, Links: links}),
 		domain.HeadingsCheck(parsed),
 		domain.DatesCheck(parsed),
 	}
@@ -156,6 +164,18 @@ func fetchSoft(ctx context.Context, f Fetcher, u string) domain.Fetched {
 		return domain.Fetched{URL: u, Err: err.Error()}
 	}
 	return res
+}
+
+// fetchLinks fetches the first domain.MaxLLMsTxtLinks links of llms.txt in parallel.
+func (a Auditor) fetchLinks(ctx context.Context, links []string) []domain.LinkedDoc {
+	links = links[:min(len(links), domain.MaxLLMsTxtLinks)]
+	docs := make([]domain.LinkedDoc, len(links))
+	var wg sync.WaitGroup
+	for i, u := range links {
+		wg.Go(func() { docs[i] = domain.LinkedDoc{URL: u, Res: a.fetchSoft(ctx, u)} })
+	}
+	wg.Wait()
+	return docs
 }
 
 // fetchSitemaps fetches the sitemaps robots.txt declares, or /sitemap.xml when it

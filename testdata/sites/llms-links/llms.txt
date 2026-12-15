@@ -1,0 +1,8 @@
+# Pour-over guides
+
+> Practical coffee brewing guides, written and tested by hand.
+
+## Guides
+
+- [How to brew pour-over coffee at home]({{ORIGIN}}/index.md): the guide as Markdown
+- [Cold brew]({{ORIGIN}}/cold-brew.md): moved last year, the link was never updated
