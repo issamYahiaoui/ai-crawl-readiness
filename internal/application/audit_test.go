@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -148,5 +149,32 @@ func TestAuditReportsRobotsFetchError(t *testing.T) {
 	checks := byID(rep)
 	if checks[domain.CheckRobotsAnswer].Status != domain.StatusWarn || checks[domain.CheckLLMsTxt].Status != domain.StatusWarn {
 		t.Error("fetch errors should warn")
+	}
+}
+
+func TestAuditFetchesLLMsTxtLinksUpToTheCap(t *testing.T) {
+	body := "# Docs\n"
+	for i := range domain.MaxLLMsTxtLinks + 2 {
+		body += "- [p](/p" + string(rune('a'+i)) + ".md)\n"
+	}
+	f := &fakeFetcher{
+		responses: map[string]domain.Fetched{
+			"https://ex.com/":              html("<p>x</p>"),
+			"https://ex.com/llms.txt":      {Status: 200, ContentType: "text/plain", Body: []byte(body)},
+			"https://ex.com/llms-full.txt": {Status: 200, ContentType: "text/plain", Body: []byte("# Docs\nall")},
+			"https://ex.com/pa.md":         {Status: 200, ContentType: "text/markdown", Body: []byte("# A")},
+		},
+		errs: map[string]error{"https://ex.com/pb.md": errors.New("refusing to fetch a private or internal address")},
+	}
+	rep, err := Auditor{Fetcher: f}.Audit(context.Background(), "https://ex.com/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !f.requested("https://ex.com/llms-full.txt") || !f.requested("https://ex.com/pj.md") || f.requested("https://ex.com/pk.md") {
+		t.Errorf("want llms-full.txt and the first %d links fetched, no more: %v", domain.MaxLLMsTxtLinks, f.seen)
+	}
+	got := byID(rep)[domain.CheckLLMsTxt]
+	if got.Status != domain.StatusWarn || !strings.Contains(got.Summary, "9 of 10") {
+		t.Errorf("llms.txt: %s %s %v", got.Status, got.Summary, got.Evidence)
 	}
 }

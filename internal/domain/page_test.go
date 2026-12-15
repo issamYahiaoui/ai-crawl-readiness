@@ -119,30 +119,6 @@ func TestJSONLDCheck(t *testing.T) {
 	}
 }
 
-func TestLLMsTxtCheck(t *testing.T) {
-	ok := func(ct, body string) Fetched {
-		return Fetched{URL: "u", Status: 200, ContentType: ct, Body: []byte(body)}
-	}
-	cases := []struct {
-		name string
-		res  Fetched
-		want Status
-	}{
-		{"missing", Fetched{Status: 404}, StatusFail},
-		{"error", Fetched{Err: "reset"}, StatusWarn},
-		{"html content type", ok("text/html", "# Title\n[a](/a)"), StatusWarn},
-		{"html body", ok("text/plain", "<!doctype html>"), StatusWarn},
-		{"no title", ok("text/plain", "Title\n[a](/a)"), StatusWarn},
-		{"no links", ok("text/markdown", "# Title\n> summary"), StatusWarn},
-		{"good", ok("text/plain", "# Title\n\n> Summary\n\n## Docs\n- [Intro](https://x.com/intro.md): start here\n"), StatusPass},
-	}
-	for _, c := range cases {
-		if got := LLMsTxtCheck(c.res); got.Status != c.want {
-			t.Errorf("%s: %s, want %s (%s)", c.name, got.Status, c.want, got.Summary)
-		}
-	}
-}
-
 func TestHeadingsCheck(t *testing.T) {
 	if HeadingsCheck(Page{}).Status != StatusFail {
 		t.Error("no headings should fail")

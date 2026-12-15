@@ -132,33 +132,6 @@ func jsonLDTypes(v any) []string {
 	return out
 }
 
-// LLMsTxtCheck grades /llms.txt against the format at llmstxt.org.
-func LLMsTxtCheck(res Fetched) Result {
-	switch {
-	case res.Err != "":
-		return newResult(CheckLLMsTxt, StatusWarn, "llms.txt could not be fetched: "+res.Err)
-	case !res.OK():
-		return newResult(CheckLLMsTxt, StatusFail, fmt.Sprintf("no /llms.txt (HTTP %d)", res.Status))
-	}
-	body := strings.TrimSpace(string(res.Body))
-	evidence := []string{fmt.Sprintf("GET %s: HTTP %d, %s, %d bytes", res.URL, res.Status, orNone(res.ContentType), len(res.Body))}
-	if strings.Contains(strings.ToLower(res.ContentType), "html") || strings.HasPrefix(body, "<") {
-		return newResult(CheckLLMsTxt, StatusWarn, "/llms.txt is served as HTML, probably a soft 404", evidence...)
-	}
-	first, _, _ := strings.Cut(body, "\n")
-	if !strings.HasPrefix(first, "# ") {
-		return newResult(CheckLLMsTxt, StatusWarn, "/llms.txt does not start with an H1 title (\"# Name\")", evidence...)
-	}
-	links := len(markdownLink.FindAllString(body, -1))
-	evidence = append(evidence, fmt.Sprintf("title: %s", strings.TrimPrefix(first, "# ")), fmt.Sprintf("%d Markdown links", links))
-	if links == 0 {
-		return newResult(CheckLLMsTxt, StatusWarn, "/llms.txt has a title but links to no pages", evidence...)
-	}
-	return newResult(CheckLLMsTxt, StatusPass, fmt.Sprintf("/llms.txt has a title and %d links", links), evidence...)
-}
-
-var markdownLink = regexp.MustCompile(`\[[^\]]+\]\([^)\s]+\)`)
-
 var questionWords = map[string]bool{
 	"what": true, "how": true, "why": true, "when": true, "where": true, "who": true, "which": true,
 	"can": true, "does": true, "do": true, "is": true, "are": true, "should": true, "will": true,

@@ -15,7 +15,8 @@
     // Only the API reaches the Worker; every other path is a static file.
     "run_worker_first": ["/api/*"]
   },
-  // Per-client limit on /api/fetch. One audit makes four to six requests.
+  // Per-client limit on /api/fetch. One audit makes 5 to 17 requests (the page,
+  // robots.txt, both llms.txt files, up to 3 sitemaps and up to 10 llms.txt links).
   "ratelimits": [
     {
       "name": "FETCH_LIMITER",
