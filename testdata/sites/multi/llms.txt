@@ -5,4 +5,4 @@
 ## Guides
 
 - [How to brew pour-over coffee at home]({{ORIGIN}}/): ratio, grind, temperature and timing
-- [All guides]({{ORIGIN}}/guides/)
+- [The guide as Markdown]({{ORIGIN}}/index.md): for tools that read Markdown
