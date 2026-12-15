@@ -1,5 +1,11 @@
 # Changelog
 
+# [0.10.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.9.0...v0.10.0) (2026-12-15)
+
+### Features
+
+* check that llms.txt links resolve and report llms-full.txt ([4367a5b](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/4367a5b5d228d744eb4e2667752bba10aa5bc26c))
+
 # [0.9.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.8.0...v0.9.0) (2026-12-14)
 
 ### Features
