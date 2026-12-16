@@ -1,6 +1,6 @@
 # 0003. Nine checks, fixed weights, three statuses
 
-Date: 2026-12-01. Status: accepted.
+Date: 2026-12-01. Status: accepted; the list of checks and the JSON-LD weight are amended by [ADR 0013](0013-canonical-and-hreflang.md).
 
 ## Context
 
