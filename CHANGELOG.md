@@ -1,5 +1,11 @@
 # Changelog
 
+# [0.11.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.10.0...v0.11.0) (2026-12-16)
+
+### Features
+
+* add a canonical URL and hreflang check ([5fae023](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/5fae023c70ba7278e0093fd2fd0cad9f47f39656))
+
 # [0.10.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.9.0...v0.10.0) (2026-12-15)
 
 ### Features
