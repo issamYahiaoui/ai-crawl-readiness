@@ -63,6 +63,7 @@ export async function guardedFetch(raw: string, deps: FetchDeps, limits: FetchLi
       headers: {
         "x-robots-tag": res.headers.get("x-robots-tag") ?? "",
         "last-modified": res.headers.get("last-modified") ?? "",
+        link: res.headers.get("link") ?? "",
       },
       body: toBase64(bytes),
       truncated,

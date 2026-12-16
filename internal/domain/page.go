@@ -19,6 +19,8 @@ type Page struct {
 	MetaDates   []string // dates in meta tags (article:published_time and the like)
 	MetaRobots  string   // content of <meta name="robots">, lower-cased
 	EmptyRoots  []string // ids of empty single-page-app mount points
+	BaseHref    string   // href of <base> in <head>, if any
+	Links       []Link   // canonical and alternate <link> elements in <head>
 
 	rendered bool // parsed from a rendered DOM: <noscript> is not shown
 }
@@ -99,11 +101,7 @@ func (p *Page) element(n *html.Node) (skip bool) {
 		}
 	case atom.Style, atom.Template, atom.Svg, atom.Title, atom.Head:
 		if n.DataAtom == atom.Head {
-			for c := range n.ChildNodes() {
-				if c.Type == html.ElementNode {
-					p.element(c)
-				}
-			}
+			p.head(n)
 		}
 		return true
 	case atom.H1, atom.H2, atom.H3, atom.H4, atom.H5, atom.H6:
@@ -120,6 +118,27 @@ func (p *Page) element(n *html.Node) (skip bool) {
 		p.EmptyRoots = append(p.EmptyRoots, id)
 	}
 	return false
+}
+
+// head records the <head> children: canonical and alternate links count only here.
+func (p *Page) head(n *html.Node) {
+	for c := range n.ChildNodes() {
+		if c.Type != html.ElementNode {
+			continue
+		}
+		switch c.DataAtom {
+		case atom.Link:
+			if l, ok := linkOf(attr(c, "rel"), attr(c, "href"), attr(c, "hreflang")); ok {
+				p.Links = append(p.Links, l)
+			}
+		case atom.Base:
+			if href, ok := attrOK(c, "href"); ok && p.BaseHref == "" {
+				p.BaseHref = strings.TrimSpace(href)
+			}
+		default:
+			p.element(c)
+		}
+	}
 }
 
 func (p *Page) meta(n *html.Node) {

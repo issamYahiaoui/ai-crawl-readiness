@@ -14,8 +14,9 @@ var definitions = map[CheckID]definition{
 	CheckRobotsAnswer:     {"robots.txt lets answer engines in", 25},
 	CheckRobotsTraining:   {"robots.txt and training crawlers", 5},
 	CheckSitemap:          {"Sitemap", 10},
+	CheckCanonical:        {"Canonical URL and hreflang", 5},
 	CheckTextWithoutJS:    {"Text present without JavaScript", 25},
-	CheckJSONLD:           {"JSON-LD structured data", 10},
+	CheckJSONLD:           {"JSON-LD structured data", 5},
 	CheckLLMsTxt:          {"llms.txt", 5},
 	CheckQuestionHeadings: {"Question-style headings", 5},
 	CheckVisibleDates:     {"Visible dates", 5},
@@ -23,7 +24,7 @@ var definitions = map[CheckID]definition{
 
 // CheckOrder is the order checks appear in reports.
 var CheckOrder = []CheckID{
-	CheckPageAccess, CheckRobotsAnswer, CheckRobotsTraining, CheckSitemap,
+	CheckPageAccess, CheckRobotsAnswer, CheckRobotsTraining, CheckSitemap, CheckCanonical,
 	CheckTextWithoutJS, CheckJSONLD, CheckLLMsTxt, CheckQuestionHeadings, CheckVisibleDates,
 }
 

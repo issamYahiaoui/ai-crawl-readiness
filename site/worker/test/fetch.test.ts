@@ -52,13 +52,16 @@ describe("guardedFetch", () => {
       { "example.com": ["93.184.215.14"] },
       {
         "https://example.com/": () =>
-          new Response("<h1>Hi</h1>", { headers: { "content-type": "text/html", "x-robots-tag": "noai" } }),
+          new Response("<h1>Hi</h1>", {
+            headers: { "content-type": "text/html", "x-robots-tag": "noai", link: '</>; rel="canonical"' },
+          }),
       },
     );
     const got = await guardedFetch("https://example.com/", deps, limits);
     expect(got.status).toBe(200);
     expect(got.contentType).toBe("text/html");
     expect(got.headers["x-robots-tag"]).toBe("noai");
+    expect(got.headers.link).toBe('</>; rel="canonical"');
     expect(decode(got.body)).toBe("<h1>Hi</h1>");
     expect(got.truncated).toBe(false);
   });
