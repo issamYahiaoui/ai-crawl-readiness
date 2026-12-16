@@ -125,6 +125,7 @@ func (c *Client) Fetch(ctx context.Context, rawURL string) (domain.Fetched, erro
 		Header: map[string]string{
 			"x-robots-tag":  strings.Join(resp.Header.Values("X-Robots-Tag"), ", "),
 			"last-modified": resp.Header.Get("Last-Modified"),
+			"link":          strings.Join(resp.Header.Values("Link"), ", "),
 		},
 		Body: body,
 	}, nil

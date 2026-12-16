@@ -67,17 +67,17 @@ func TestFixtureSites(t *testing.T) {
 	}{
 		"good": {100, map[domain.CheckID]domain.Status{
 			domain.CheckPageAccess: P, domain.CheckRobotsAnswer: P, domain.CheckRobotsTraining: P, domain.CheckSitemap: P,
-			domain.CheckTextWithoutJS: P, domain.CheckJSONLD: P, domain.CheckLLMsTxt: P, domain.CheckQuestionHeadings: P, domain.CheckVisibleDates: P,
+			domain.CheckCanonical: P, domain.CheckTextWithoutJS: P, domain.CheckJSONLD: P, domain.CheckLLMsTxt: P, domain.CheckQuestionHeadings: P, domain.CheckVisibleDates: P,
 		}},
-		"spa-shell": {40, map[domain.CheckID]domain.Status{
-			domain.CheckPageAccess: P, domain.CheckRobotsAnswer: P, domain.CheckSitemap: F, domain.CheckTextWithoutJS: F,
+		"spa-shell": {43, map[domain.CheckID]domain.Status{
+			domain.CheckPageAccess: P, domain.CheckRobotsAnswer: P, domain.CheckSitemap: F, domain.CheckCanonical: W, domain.CheckTextWithoutJS: F,
 			domain.CheckJSONLD: F, domain.CheckLLMsTxt: F, domain.CheckQuestionHeadings: F, domain.CheckVisibleDates: F,
 		}},
-		"blocked": {28, map[domain.CheckID]domain.Status{
+		"blocked": {30, map[domain.CheckID]domain.Status{
 			domain.CheckRobotsAnswer: W, domain.CheckRobotsTraining: W, domain.CheckTextWithoutJS: F, domain.CheckQuestionHeadings: W,
 		}},
 		"partial": {68, map[domain.CheckID]domain.Status{
-			domain.CheckRobotsAnswer: P, domain.CheckRobotsTraining: W, domain.CheckSitemap: W, domain.CheckTextWithoutJS: W,
+			domain.CheckRobotsAnswer: P, domain.CheckRobotsTraining: W, domain.CheckSitemap: W, domain.CheckCanonical: W, domain.CheckTextWithoutJS: W,
 			domain.CheckJSONLD: W, domain.CheckLLMsTxt: W, domain.CheckQuestionHeadings: W, domain.CheckVisibleDates: W,
 		}},
 		"noindex": {0, map[domain.CheckID]domain.Status{domain.CheckPageAccess: F}},
@@ -94,6 +94,28 @@ func TestFixtureSites(t *testing.T) {
 				t.Errorf("score %d, want %d", rep.Score, c.score)
 			}
 		})
+	}
+}
+
+// TestCanonicalFixtures covers a self-canonical page with hreflang alternates and
+// a page whose canonical points elsewhere.
+func TestCanonicalFixtures(t *testing.T) {
+	for site, want := range map[string][]string{
+		"good":    {"/fr/", "hreflang x-default"},
+		"partial": {"points to another page", "/garden/planner/"},
+	} {
+		rep := audit(t, site)
+		for _, c := range rep.Checks {
+			if c.ID != domain.CheckCanonical {
+				continue
+			}
+			text := c.Summary + "\n" + strings.Join(c.Evidence, "\n")
+			for _, w := range want {
+				if !strings.Contains(text, w) {
+					t.Errorf("%s: canonical check lacks %q:\n%s", site, w, text)
+				}
+			}
+		}
 	}
 }
 

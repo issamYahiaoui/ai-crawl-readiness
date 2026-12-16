@@ -13,7 +13,7 @@ Can AI crawlers and answer engines actually read your site? One binary, one scor
 ![Go 1.27](https://img.shields.io/badge/go-1.27-00ADD8)
 [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-<img src="assets/demo.gif" alt="crawl-ready auditing a single-page app: it scores 40 out of 100 because crawlers without JavaScript see nine words, then exits with code 1 under --min-score 70." width="100%">
+<img src="assets/demo.gif" alt="crawl-ready auditing a single-page app: it scores 43 out of 100 because crawlers without JavaScript see nine words, then exits with code 1 under --min-score 70." width="100%">
 
 [Walkthrough video (2 min, captioned)](docs/walkthrough.mp4) · [Still image](assets/demo.png) · Live site: [open-door.mr-issam-yahiaoui.workers.dev](https://open-door.mr-issam-yahiaoui.workers.dev), with the docs, this demo and sample reports.
 
@@ -74,12 +74,12 @@ A full audit of the fixture site (page, `robots.txt`, `llms.txt`, `llms-full.txt
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 3312 lines of Go in 32 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
-| Playground web code | 507 lines of TypeScript and JavaScript, plus 286 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
-| Tests | 2451 lines of Go in 27 files | `scc` code lines of `_test.go` files and `internal/testsite` |
-| Test count | 156 | passing tests and subtests in `go test -json ./...` |
-| Coverage | 92.5% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 5.2 s | `go test -count=1 ./...`, on the machine below |
+| Source | 3540 lines of Go in 33 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Playground web code | 508 lines of TypeScript and JavaScript, plus 289 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
+| Tests | 2566 lines of Go in 28 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 179 | passing tests and subtests in `go test -json ./...` |
+| Coverage | 92.9% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 4.8 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 10.5 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
 | Time per site, overhead (no added latency) | p50 1.18 ms, p95 4.04 ms | 50 runs after 5 warm-up, 7 requests per audit, fixture site on loopback |
@@ -98,9 +98,10 @@ Regenerate with `make bench` (timings) and `make stats` (everything else). CI fa
 | Answer engines in `robots.txt` | 25 | all 11 allowed | some blocked | all blocked, or `robots.txt` answers 5xx |
 | Training crawlers in `robots.txt` | 5 | all 8 allowed | any blocked | never |
 | Sitemap | 10 | declared in `robots.txt` and readable | only at `/sitemap.xml` | missing or unreadable |
+| Canonical URL and hreflang | 5 | the page is its own canonical; hreflang alternates, if any, are valid and include the page | no canonical, a canonical that points to another URL, several different canonicals, an invalid hreflang value, or alternates that leave out the page | never |
 | Text without JavaScript | 25 | 150+ words, 25%+ text share | under 150 words or under 25% share | under 50 words |
 | Text without JavaScript, `--render` | 25 | 150+ words, 90%+ of rendered words in the raw HTML | under 150 words or under 90% | under 50 words or under 50% |
-| JSON-LD | 10 | a valid block with `@type` | blocks without a valid `@type` | none |
+| JSON-LD | 5 | a valid block with `@type` | blocks without a valid `@type` | none |
 | `llms.txt` | 5 | H1 title and links, and the first 10 links resolve | HTML soft 404, no title, no links, a link that does not resolve, or only `llms-full.txt` | missing |
 | Question-style headings | 5 | at least one | headings, no questions | no headings |
 | Visible dates | 5 | a date in the visible text or a `<time>` | date only in metadata | none |
@@ -119,13 +120,13 @@ flowchart LR
   R -->|Sitemap lines| S["sitemap(s)"]
   L -->|"Markdown links (first 10)"| LL["linked pages"]
   UC -.->|"Renderer port (--render)"| CH["adapters/chrome<br/>headless Chrome over DevTools,<br/>traffic through the guard proxy"]
-  UC --> D["domain: 9 checks + score<br/>(no I/O)"]
+  UC --> D["domain: 10 checks + score<br/>(no I/O)"]
   D --> REP["report: text, JSON, HTML"]
 ```
 
 The [playground](https://open-door.mr-issam-yahiaoui.workers.dev/playground) runs the same `application` and `domain` code compiled to WebAssembly in the browser (`cmd/playground-wasm`). Pasted HTML and `robots.txt` are served to the audit from memory (`adapters/memfetch`), so they never leave the browser. For a live URL the audit reads each document through the site's Worker endpoint, `POST /api/fetch`, because a browser cannot read other origins; the Worker resolves the host over DNS over HTTPS and refuses private, loopback, link-local and metadata addresses for every DNS answer and every redirect hop, caps each response at 2 MB and 10 s, rate limits per client, and stores nothing. See [ADR 0007](docs/adr/0007-playground-in-the-browser.md).
 
-The page, `robots.txt`, `llms.txt` and `llms-full.txt` are fetched in parallel. Then, also in parallel, the sitemap (because `robots.txt` says where it is) and the first 10 pages `llms.txt` links to; a link that answers with an error status after redirects, or cannot be fetched (including a refused address), is named in the evidence and makes the check warn. `llms-full.txt` is optional: it is reported in the evidence, and lifts a missing `llms.txt` from fail to warn. If the page redirects to another origin, `robots.txt` and both `llms.txt` files are fetched again from there. The HTML is parsed with scripting disabled, as a crawler without JavaScript would see it. With `--render`, a headless Chrome loads the page at the same time, waits for the network to go idle (at most 5 s after the load event), and returns its DOM; the text check then reports the share of rendered words that are also in the raw HTML.
+The page, `robots.txt`, `llms.txt` and `llms-full.txt` are fetched in parallel. Then, also in parallel, the sitemap (because `robots.txt` says where it is) and the first 10 pages `llms.txt` links to; a link that answers with an error status after redirects, or cannot be fetched (including a refused address), is named in the evidence and makes the check warn. `llms-full.txt` is optional: it is reported in the evidence, and lifts a missing `llms.txt` from fail to warn. If the page redirects to another origin, `robots.txt` and both `llms.txt` files are fetched again from there. The HTML is parsed with scripting disabled, as a crawler without JavaScript would see it. The canonical URL is read from `<link rel="canonical">` in the head and from the `Link` response header, resolved against `<base href>` and the final URL after redirects, and compared with that URL after lower-casing the scheme and host and dropping a default port and the fragment; a trailing slash or a query string still makes it a different page. See [ADR 0013](docs/adr/0013-canonical-and-hreflang.md). With `--render`, a headless Chrome loads the page at the same time, waits for the network to go idle (at most 5 s after the load event), and returns its DOM; the text check then reports the share of rendered words that are also in the raw HTML.
 
 With several URLs, or `--sitemap`, each page runs the same audit, `--concurrency` pages at a time (default 4, at most 16). `--sitemap` reads up to `--limit` page URLs (default 10, at most 500) from a sitemap, following a sitemap index one level deep. Requests the pages share, such as one origin's `robots.txt`, `llms.txt` files, the pages `llms.txt` links to and the sitemap, are made once per run. The JSON report then holds `pages` (one full report each), `errors` (pages that could not be fetched, left out of the scores), `score` (the rounded mean) and `lowest_score`. The terminal report lists each page's score and the checks that did not pass; the JSON and HTML reports carry every check and its evidence. See [ADR 0008](docs/adr/0008-several-pages-per-run.md).
 

@@ -40,7 +40,7 @@
     <a class="btn outline" href="https://github.com/issamYahiaoui/ai-crawl-readiness">Source on GitHub</a>
   </p>
   <figure class="demo">
-    <img class="media" id="demo" src="/demo.gif" data-still="/demo.png" data-moving="/demo.gif" width="1100" height="820" alt="crawl-ready auditing a single-page app: 40 out of 100, because crawlers without JavaScript see only nine words.">
+    <img class="media" id="demo" src="/demo.gif" data-still="/demo.png" data-moving="/demo.gif" width="1100" height="820" alt="crawl-ready auditing a single-page app: 43 out of 100, because crawlers without JavaScript see only nine words.">
     <button class="icon pause" type="button" id="demo-toggle" aria-label="Pause the demo" hidden></button>
   </figure>
 </section>
@@ -48,10 +48,10 @@
 <section class="section">
   <div class="head">
     <h2>What does crawl-ready check?</h2>
-    <p>It fetches a page without running JavaScript, then grades nine checks with pass, warn or fail and shows the evidence it found. A pass earns a check's full weight, a warn half of it and a fail nothing, so the score reads as a percentage.</p>
+    <p>It fetches a page without running JavaScript, then grades ten checks with pass, warn or fail and shows the evidence it found. A pass earns a check's full weight, a warn half of it and a fail nothing, so the score reads as a percentage.</p>
   </div>
   <figure class="block">
-    <figcaption>Nine checks, 100 points</figcaption>
+    <figcaption>Ten checks, 100 points</figcaption>
     <div class="scroll full">
       <table class="data">
         <thead><tr><th scope="col">Check</th><th scope="col" class="num">Weight</th><th scope="col">What it looks at</th></tr></thead>
@@ -60,8 +60,9 @@
           <tr><td>Answer engines in robots.txt</td><td class="num">25</td><td>rules for OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Googlebot, Bingbot and others</td></tr>
           <tr><td>Training crawlers in robots.txt</td><td class="num">5</td><td>GPTBot, ClaudeBot, Google-Extended, CCBot and others; blocking them only warns</td></tr>
           <tr><td>Sitemap</td><td class="num">10</td><td>declared in robots.txt, readable, and whether it lists the page</td></tr>
+          <tr><td>Canonical URL and hreflang</td><td class="num">5</td><td>whether <code>rel="canonical"</code> points to the page itself or elsewhere, and its <code>hreflang</code> alternates</td></tr>
           <tr><td>Text without JavaScript</td><td class="num">25</td><td>words of visible text in the raw HTML and their share against inline script</td></tr>
-          <tr><td>JSON-LD</td><td class="num">10</td><td>valid blocks and their <code>@type</code></td></tr>
+          <tr><td>JSON-LD</td><td class="num">5</td><td>valid blocks and their <code>@type</code></td></tr>
           <tr><td>llms.txt</td><td class="num">5</td><td>present, plain text, an H1 title and links that resolve</td></tr>
           <tr><td>Question-style headings</td><td class="num">5</td><td>headings phrased the way people ask</td></tr>
           <tr><td>Visible dates</td><td class="num">5</td><td>a date a reader can see, not only one in metadata</td></tr>

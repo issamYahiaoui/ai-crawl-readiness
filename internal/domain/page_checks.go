@@ -209,7 +209,7 @@ func uniq(in []string) []string {
 	return out
 }
 
-func firstN(in []string, n int) []string {
+func firstN[T any](in []T, n int) []T {
 	if len(in) > n {
 		return in[:n]
 	}

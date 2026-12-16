@@ -69,6 +69,8 @@ func TestFetchWithAllowPrivate(t *testing.T) {
 		w.Header().Set("Content-Type", "text/html")
 		w.Header().Add("X-Robots-Tag", "noai")
 		w.Header().Add("X-Robots-Tag", "nosnippet")
+		w.Header().Add("Link", `</a>; rel="canonical"`)
+		w.Header().Add("Link", `</fr>; rel="alternate"; hreflang="fr"`)
 		w.WriteHeader(http.StatusTeapot)
 		_, _ = w.Write([]byte(strings.Repeat("x", 100)))
 	})
@@ -86,6 +88,9 @@ func TestFetchWithAllowPrivate(t *testing.T) {
 	}
 	if res.Header["x-robots-tag"] != "noai, nosnippet" || ua != "test-agent" {
 		t.Errorf("header %q, user agent %q", res.Header["x-robots-tag"], ua)
+	}
+	if res.Header["link"] != `</a>; rel="canonical", </fr>; rel="alternate"; hreflang="fr"` {
+		t.Errorf("link header %q", res.Header["link"])
 	}
 	if _, err := c.Fetch(context.Background(), srv.URL+"/loop"); !errors.Is(err, ErrTooManyRedirects) {
 		t.Errorf("redirect loop: %v", err)

@@ -111,6 +111,7 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 		answer,
 		training,
 		domain.SitemapCheck(sitemaps, declared, page.URL),
+		domain.CanonicalCheck(page, parsed),
 		a.textCheck(parsed, rendered, renderErr),
 		domain.JSONLDCheck(parsed),
 		domain.LLMsTxtCheck(domain.LLMsTxt{Index: llms, Full: llmsFull, Links: links}),

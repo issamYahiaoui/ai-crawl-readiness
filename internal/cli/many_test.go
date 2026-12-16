@@ -55,7 +55,7 @@ func TestSeveralURLsAndReports(t *testing.T) {
 	if code != ExitOK {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
-	for _, want := range []string{"Open Door 2 pages", "100  " + good, " 40  " + spa, "FAIL  Text present without JavaScript", "Mean score 70/100", "lowest 40"} {
+	for _, want := range []string{"Open Door 2 pages", "100  " + good, " 43  " + spa, "FAIL  Text present without JavaScript", "Mean score 72/100", "lowest 43"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("text report lacks %q:\n%s", want, out)
 		}
@@ -64,7 +64,7 @@ func TestSeveralURLsAndReports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Site report", `href="#page-2"`, `id="page-1-text-without-js"`, `id="page-2-sitemap"`, ">70<"} {
+	for _, want := range []string{"Site report", `href="#page-2"`, `id="page-1-text-without-js"`, `id="page-2-sitemap"`, ">72<"} {
 		if !strings.Contains(string(page), want) {
 			t.Errorf("HTML report lacks %q", want)
 		}
@@ -77,8 +77,8 @@ func TestSeveralURLsMarkdown(t *testing.T) {
 	if code != ExitOK {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
-	for _, want := range []string{"## Open Door: mean 70/100 over 2 of 2 pages", "| 100 | " + good + " |", "| 40 | " + spa + " |",
-		"### 40/100 for " + spa, "| Text present without JavaScript | fail |"} {
+	for _, want := range []string{"## Open Door: mean 72/100 over 2 of 2 pages", "| 100 | " + good + " |", "| 43 | " + spa + " |",
+		"### 43/100 for " + spa, "| Text present without JavaScript | fail |"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("markdown report lacks %q:\n%s", want, out)
 		}
@@ -87,11 +87,11 @@ func TestSeveralURLsMarkdown(t *testing.T) {
 
 func TestSeveralURLsMinScoreUsesTheMean(t *testing.T) {
 	good, spa := serve(t, "good"), serve(t, "spa-shell")
-	code, _, errOut := run(t, "--allow-private", "--min-score", "71", good, spa)
-	if code != ExitBelowScore || !strings.Contains(errOut, "mean score 70 is below the minimum of 71") {
+	code, _, errOut := run(t, "--allow-private", "--min-score", "73", good, spa)
+	if code != ExitBelowScore || !strings.Contains(errOut, "mean score 72 is below the minimum of 73") {
 		t.Errorf("exit %d: %s", code, errOut)
 	}
-	if code, _, _ := run(t, "--allow-private", "--min-score", "70", good, spa); code != ExitOK {
+	if code, _, _ := run(t, "--allow-private", "--min-score", "72", good, spa); code != ExitOK {
 		t.Errorf("mean equal to the minimum should pass, got %d", code)
 	}
 }

@@ -32,6 +32,7 @@ const (
 	CheckRobotsAnswer     CheckID = "robots-answer-engines"
 	CheckRobotsTraining   CheckID = "robots-training"
 	CheckSitemap          CheckID = "sitemap"
+	CheckCanonical        CheckID = "canonical"
 	CheckTextWithoutJS    CheckID = "text-without-js"
 	CheckJSONLD           CheckID = "json-ld"
 	CheckLLMsTxt          CheckID = "llms-txt"
