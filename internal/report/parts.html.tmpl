@@ -24,6 +24,9 @@
       </table>
     </div>
   </figure>
+{{- with .Report.Disabled}}
+  <p class="text">Not run, disabled by the config file: {{range $i, $id := .}}{{if $i}}, {{end}}<code>{{$id}}</code>{{end}}.</p>
+{{- end}}
 {{end}}
 
 {{define "footer"}}<footer class="foot">

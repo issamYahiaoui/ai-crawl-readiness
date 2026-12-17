@@ -37,6 +37,9 @@ func Text(w io.Writer, r domain.Report, color bool) error {
 			fmt.Fprintf(&b, "      %s\n", paint(ansiDim, "· "+e))
 		}
 	}
+	if len(r.Disabled) > 0 {
+		fmt.Fprintf(&b, "%s\n", paint(ansiDim, "\nNot run, disabled by the config file: "+disabledList(r.Disabled, "")))
+	}
 	pass, warn, fail := r.Counts()
 	fmt.Fprintf(&b, "\n%s %s   %d pass, %d warn, %d fail   %s\n",
 		paint(ansiBold, "Score"), paint(ansiBold+scoreColor(r.Score), fmt.Sprintf("%d/100", r.Score)),
@@ -121,4 +124,13 @@ func scoreColor(score int) string {
 	default:
 		return ansiRed
 	}
+}
+
+// disabledList joins check IDs with commas, each wrapped in quote.
+func disabledList(ids []domain.CheckID, quote string) string {
+	parts := make([]string, len(ids))
+	for i, id := range ids {
+		parts[i] = quote + string(id) + quote
+	}
+	return strings.Join(parts, ", ")
 }

@@ -75,6 +75,9 @@ func writeChecksMarkdown(b *strings.Builder, r domain.Report, heading string) {
 	for _, c := range r.Checks {
 		fmt.Fprintf(b, "| %s | %s | %d | %s |\n", md(c.Title), c.Status, c.Weight, md(c.Summary))
 	}
+	if len(r.Disabled) > 0 {
+		fmt.Fprintf(b, "\nNot run, disabled by the config file: %s.\n", disabledList(r.Disabled, "`"))
+	}
 	fmt.Fprintf(b, "\n%s Evidence\n\n", heading)
 	for _, c := range r.Checks {
 		fmt.Fprintf(b, "**%s** (%s)\n\n", md(c.Title), c.Status)
