@@ -1,0 +1,11 @@
+{
+  "weights": {
+    "text-without-js": 30,
+    "llms-txt": 10,
+    "robots-training": 0
+  },
+  "thresholds": {
+    "min_words_warn": 100
+  },
+  "disable": ["visible-dates"]
+}

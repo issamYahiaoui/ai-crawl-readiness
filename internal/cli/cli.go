@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/adapters/chrome"
+	"github.com/issamYahiaoui/ai-crawl-readiness/internal/adapters/configfile"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/adapters/httpfetch"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/application"
 	"github.com/issamYahiaoui/ai-crawl-readiness/internal/domain"
@@ -39,8 +40,11 @@ With one URL the report covers that page. With several, or with --sitemap, every
 page is audited (--concurrency at a time) and the report gives each page's score
 and the mean; --min-score then applies to the mean.
 
-Exit codes: 0 ok, 1 score below --min-score, 2 usage error, 3 a page or the
-sitemap could not be fetched.
+--config reads a JSON file that changes the weights, the text check's
+thresholds and which checks run; the README documents its keys.
+
+Exit codes: 0 ok, 1 score below --min-score, 2 usage error or invalid config,
+3 a page or the sitemap could not be fetched.
 
 Flags:
 `
@@ -62,6 +66,7 @@ type options struct {
 	sitemap      string
 	limit        int
 	concurrency  int
+	configPath   string
 }
 
 // Limits of the multi-page flags.
@@ -111,6 +116,14 @@ func newAuditor(opts options, env Env) (application.Auditor, int) {
 	auditor := application.Auditor{
 		Fetcher: newFetcher(httpfetch.Options{UserAgent: opts.userAgent, Timeout: opts.timeout, AllowPrivate: opts.allowPrivate}),
 		Tool:    version.Tool(),
+	}
+	if opts.configPath != "" {
+		cfg, err := configfile.Load(opts.configPath)
+		if err != nil {
+			_, _ = fmt.Fprintf(env.Stderr, "crawl-ready: --config: %v\n", err)
+			return auditor, ExitUsage
+		}
+		auditor.Config = cfg
 	}
 	if opts.as != "" {
 		crawler, err := domain.FindCrawler(opts.as)
@@ -238,6 +251,7 @@ func parse(args []string, stderr io.Writer) (options, []string, error) {
 	fs.StringVar(&o.sitemap, "sitemap", "", "also audit the pages this sitemap lists (a sitemap index is followed one level)")
 	fs.IntVar(&o.limit, "limit", defaultLimit, fmt.Sprintf("audit at most this many pages from --sitemap (1 to %d)", maxLimit))
 	fs.IntVar(&o.concurrency, "concurrency", application.DefaultConcurrency, fmt.Sprintf("pages audited at once when there are several (1 to %d)", maxConcurrency))
+	fs.StringVar(&o.configPath, "config", "", "read weights, thresholds and disabled checks from this JSON file, such as crawl-ready.json")
 	if err := fs.Parse(reorder(args)); err != nil {
 		return o, nil, err
 	}
@@ -277,7 +291,7 @@ func takesValue(flagArg string) bool {
 		return false
 	}
 	switch strings.TrimLeft(flagArg, "-") {
-	case "format", "json", "html", "markdown", "min-score", "timeout", "user-agent", "as", "chrome", "sitemap", "limit", "concurrency":
+	case "format", "json", "html", "markdown", "min-score", "timeout", "user-agent", "as", "chrome", "sitemap", "limit", "concurrency", "config":
 		return true
 	}
 	return false

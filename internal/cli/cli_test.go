@@ -220,3 +220,62 @@ func TestReorder(t *testing.T) {
 		t.Errorf("reorder = %q", got)
 	}
 }
+
+func TestConfigFileChangesWeightsThresholdsAndChecks(t *testing.T) {
+	cfg := filepath.Join("..", "..", "testdata", "config", "docs-site.json")
+	def := audit(t, "partial")
+	rep := auditArgs(t, "partial", "--config", cfg)
+	got := byCheck(rep)
+	total := 0
+	for _, c := range rep.Checks {
+		total += c.Weight
+	}
+	if _, ok := got[domain.CheckVisibleDates]; ok || len(rep.Checks) != len(def.Checks)-1 {
+		t.Fatalf("visible-dates should not run: %v", rep.Checks)
+	}
+	if len(rep.Disabled) != 1 || rep.Disabled[0] != domain.CheckVisibleDates {
+		t.Errorf("disabled_checks %v", rep.Disabled)
+	}
+	if total != 100 || got[domain.CheckTextWithoutJS].Weight != 30 || got[domain.CheckRobotsTraining].Weight != 0 {
+		t.Errorf("weights: total %d, %+v", total, got)
+	}
+	if rep.Score != domain.Score(rep.Checks) {
+		t.Errorf("score %d does not match its checks", rep.Score)
+	}
+
+	// The partial fixture has 54 words: thin by default, enough with a lower threshold.
+	lenient := filepath.Join(t.TempDir(), "crawl-ready.json")
+	if err := os.WriteFile(lenient, []byte(`{"thresholds": {"min_words_warn": 50}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rep = auditArgs(t, "partial", "--config", lenient)
+	if text := byCheck(rep)[domain.CheckTextWithoutJS]; text.Status != domain.StatusPass || byCheck(def)[domain.CheckTextWithoutJS].Status != domain.StatusWarn {
+		t.Errorf("text check with min_words_warn 50: %s", text.Status)
+	}
+	if rep.Score <= def.Score {
+		t.Errorf("score %d with the lower threshold, %d without", rep.Score, def.Score)
+	}
+}
+
+func byCheck(r domain.Report) map[domain.CheckID]domain.Result {
+	out := map[domain.CheckID]domain.Result{}
+	for _, c := range r.Checks {
+		out[c.ID] = c
+	}
+	return out
+}
+
+func TestInvalidConfigIsAUsageError(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "crawl-ready.json")
+	if err := os.WriteFile(path, []byte(`{"weights": {"sitemap": 50}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, _, errOut := run(t, "--config", path, "https://example.com/")
+	if code != ExitUsage || !strings.Contains(errOut, "add up to 140, not 100") {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	code, _, errOut = run(t, "--config", filepath.Join(t.TempDir(), "none.json"), "https://example.com/")
+	if code != ExitUsage || !strings.Contains(errOut, "--config") {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+}
