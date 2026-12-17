@@ -1,5 +1,13 @@
 # Changelog
 
+# [0.12.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.11.0...v0.12.0) (2026-12-17)
+
+### Features
+
+* **action:** pass a config file with the config input ([bc5b203](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/bc5b2030decfabf57d746d6af1a625f0b037c81e))
+* grade with a configurable set of weights, thresholds and checks ([95a81f6](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/95a81f62dec51575d98a769681c5c121886bded0))
+* read weights, thresholds and checks from --config ([034b151](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/034b151a65fbb4dc68e839d95344839f8c5418a1))
+
 # [0.11.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.10.0...v0.11.0) (2026-12-16)
 
 ### Features
