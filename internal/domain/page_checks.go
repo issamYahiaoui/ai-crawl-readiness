@@ -8,13 +8,6 @@ import (
 	"strings"
 )
 
-// Thresholds for the text check. ADR 0004 explains them.
-const (
-	minWordsFail = 50
-	minWordsWarn = 150
-	minTextShare = 0.25
-)
-
 // PageAccessCheck grades whether the page itself can be fetched and indexed.
 func PageAccessCheck(res Fetched, page Page) Result {
 	evidence := []string{fmt.Sprintf("GET %s: HTTP %d, %s", res.URL, res.Status, orNone(res.ContentType))}
@@ -63,8 +56,12 @@ func TextShare(page Page) float64 {
 	return float64(text) / float64(text+page.ScriptBytes)
 }
 
+// TextCheck grades how much of the page's text is in the raw HTML, with the
+// default thresholds.
+func TextCheck(page Page) Result { return DefaultThresholds.TextCheck(page) }
+
 // TextCheck grades how much of the page's text is in the raw HTML.
-func TextCheck(page Page) Result {
+func (t Thresholds) TextCheck(page Page) Result {
 	share := TextShare(page)
 	evidence := []string{
 		fmt.Sprintf("%d words of visible text in the raw HTML", page.Words),
@@ -75,11 +72,11 @@ func TextCheck(page Page) Result {
 		evidence = append(evidence, fmt.Sprintf("empty app mount point #%s: content is rendered by JavaScript", id))
 	}
 	switch {
-	case page.Words < minWordsFail:
+	case page.Words < t.MinWordsFail:
 		return newResult(CheckTextWithoutJS, StatusFail, fmt.Sprintf("only %d words without JavaScript: crawlers see an empty shell", page.Words), evidence...)
-	case page.Words < minWordsWarn:
+	case page.Words < t.MinWordsWarn:
 		return newResult(CheckTextWithoutJS, StatusWarn, fmt.Sprintf("%d words without JavaScript: thin for an answer engine", page.Words), evidence...)
-	case share < minTextShare:
+	case share < t.MinTextShare:
 		return newResult(CheckTextWithoutJS, StatusWarn, fmt.Sprintf("%.0f%% text share: most of the payload is script", share*100), evidence...)
 	}
 	return newResult(CheckTextWithoutJS, StatusPass, fmt.Sprintf("%d words readable without JavaScript (%.0f%% text share)", page.Words, share*100), evidence...)
