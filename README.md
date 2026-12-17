@@ -61,7 +61,7 @@ In a workflow:
     min-score: 80
 ```
 
-The Action writes `crawl-ready-report/report.json`, `report.html` and `report.md`, uses the Markdown report (checks and evidence) as the job summary, and exposes `score`, `report-json`, `report-html` and `report-markdown` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `render` (default false; GitHub-hosted Ubuntu runners have Chrome), `as` (a crawler token, default none), `report-dir`, `version` and `release-url`.
+The Action writes `crawl-ready-report/report.json`, `report.html` and `report.md`, uses the Markdown report (checks and evidence) as the job summary, and exposes `score`, `report-json`, `report-html` and `report-markdown` as outputs. Inputs: `url`, `min-score` (default 70), `timeout`, `allow-private`, `render` (default false; GitHub-hosted Ubuntu runners have Chrome), `as` (a crawler token, default none), `config` (a config file, default none), `report-dir`, `version` and `release-url`.
 
 The Action does not install Go or compile anything: it downloads the prebuilt binary for the runner (Linux, macOS or Windows, x64 or ARM64) from the release its ref points at, checks it against the release's `checksums.txt`, and fails if the checksum does not match. Pin a release tag (`@v0` or `@v0.7.0`), not a branch or commit between releases, whose binary has not been published yet; `version` picks another release, and `release-url` a mirror that keeps the same layout. See [ADR 0009](docs/adr/0009-prebuilt-release-binaries.md).
 
@@ -74,12 +74,12 @@ A full audit of the fixture site (page, `robots.txt`, `llms.txt`, `llms-full.txt
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 3540 lines of Go in 33 files, plus a 135-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Source | 3800 lines of Go in 35 files, plus a 138-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
 | Playground web code | 508 lines of TypeScript and JavaScript, plus 289 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
-| Tests | 2566 lines of Go in 28 files | `scc` code lines of `_test.go` files and `internal/testsite` |
-| Test count | 179 | passing tests and subtests in `go test -json ./...` |
-| Coverage | 92.9% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 4.8 s | `go test -count=1 ./...`, on the machine below |
+| Tests | 2858 lines of Go in 30 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 211 | passing tests and subtests in `go test -json ./...` |
+| Coverage | 93.2% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 4.6 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 10.5 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
 | Time per site, overhead (no added latency) | p50 1.18 ms, p95 4.04 ms | 50 runs after 5 warm-up, 7 requests per audit, fixture site on loopback |
@@ -108,7 +108,31 @@ Regenerate with `make bench` (timings) and `make stats` (everything else). CI fa
 
 Answer engines: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Googlebot (AI Overviews), Bingbot (Copilot), DuckAssistBot, MistralAI-User, meta-externalfetcher. Training crawlers: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent, Amazonbot. `--as` accepts every one of them except Google-Extended and Applebot-Extended, which are `robots.txt` tokens only and never fetch pages; the user agent sent is the one each operator publishes, shown in the evidence. `robots.txt` is evaluated per RFC 9309: the crawler's own group if there is one, otherwise `*`; longest match wins, `Allow` wins a tie; `*` and `$` are supported.
 
-Score: a pass earns the check's weight, a warn half, a fail nothing. Exit codes: 0 ok, 1 below `--min-score`, 2 usage error, 3 the page, one of several pages, or the sitemap could not be fetched (including a refused address).
+Score: a pass earns the check's weight, a warn half, a fail nothing. Exit codes: 0 ok, 1 below `--min-score`, 2 usage error or invalid config file, 3 the page, one of several pages, or the sitemap could not be fetched (including a refused address).
+
+### Your own weights and thresholds
+
+A docs site and a shop care about different checks. `--config crawl-ready.json` (the Action's `config` input) changes the weights, the text check's thresholds and which checks run. Every key is optional; anything the file leaves out keeps the default above:
+
+```json
+{
+  "weights": { "text-without-js": 30, "llms-txt": 10, "robots-training": 0 },
+  "thresholds": { "min_words_warn": 100 },
+  "disable": ["visible-dates"]
+}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `weights` | the table above | weight per check ID (`page-access`, `robots-answer-engines`, `robots-training`, `sitemap`, `canonical`, `text-without-js`, `json-ld`, `llms-txt`, `question-headings`, `visible-dates`), 0 to 100 |
+| `thresholds.min_words_fail` | 50 | fewer words in the raw HTML fail the text check |
+| `thresholds.min_words_warn` | 150 | fewer words warn |
+| `thresholds.min_text_share` | 0.25 | a lower share of text against inline script warns |
+| `thresholds.min_rendered_coverage_fail` | 0.5 | with `--render`, a lower share of the rendered words in the raw HTML fails |
+| `thresholds.min_rendered_coverage_warn` | 0.9 | with `--render`, a lower share warns |
+| `disable` | none | check IDs left out of the report and the score |
+
+The file is checked before anything is fetched, and the run stops with exit code 2 on an unknown key or check ID, a value of the wrong type, a threshold out of range or out of order, every check disabled, or weights that do not add up to 100. That last rule applies once the file sets any weight, and counts only the checks that run; a file that only disables checks keeps the default weights, and the score is taken over the weights left. Reports show each check's weight as configured, and name the disabled checks, so a score is never read without its settings. See [ADR 0014](docs/adr/0014-configurable-weights-and-thresholds.md).
 
 ## How it works
 
