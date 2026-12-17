@@ -55,6 +55,16 @@ type Auditor struct {
 	As       *CrawlerFetch // optional
 	Tool     string
 	Now      func() time.Time
+	// Config sets weights, thresholds and which checks run. The zero value
+	// means domain.DefaultConfig.
+	Config domain.Config
+}
+
+func (a Auditor) config() domain.Config {
+	if a.Config.Weights == nil {
+		return domain.DefaultConfig()
+	}
+	return a.Config
 }
 
 // Audit fetches the page, robots.txt, llms.txt, llms-full.txt and the sitemap,
@@ -106,7 +116,8 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 	wg.Go(func() { links = a.fetchLinks(ctx, domain.LLMsTxtLinks(llms)) })
 	wg.Wait()
 
-	checks := []domain.Result{
+	cfg := a.config()
+	checks := cfg.Apply([]domain.Result{
 		a.accessCheck(page, parsed, asCrawler),
 		answer,
 		training,
@@ -117,7 +128,7 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 		domain.LLMsTxtCheck(domain.LLMsTxt{Index: llms, Full: llmsFull, Links: links}),
 		domain.HeadingsCheck(parsed),
 		domain.DatesCheck(parsed),
-	}
+	})
 	return domain.Report{
 		SchemaVersion: domain.SchemaVersion,
 		Tool:          a.Tool,
@@ -125,6 +136,7 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 		FinalURL:      page.URL,
 		Score:         domain.Score(checks),
 		Checks:        checks,
+		Disabled:      cfg.DisabledInOrder(),
 		StartedAt:     started.UTC(),
 		DurationMS:    now().Sub(started).Milliseconds(),
 	}, nil
@@ -132,17 +144,18 @@ func (a Auditor) Audit(ctx context.Context, rawURL string) (domain.Report, error
 
 // textCheck compares against the rendered page when a renderer ran.
 func (a Auditor) textCheck(raw domain.Page, rendered []byte, renderErr error) domain.Result {
+	t := a.config().Thresholds
 	if a.Renderer == nil {
-		return domain.TextCheck(raw)
+		return t.TextCheck(raw)
 	}
 	if renderErr != nil {
-		return domain.TextCheckRenderFailed(raw, renderErr.Error())
+		return t.TextCheckRenderFailed(raw, renderErr.Error())
 	}
 	page, err := domain.ParseRenderedPage(rendered)
 	if err != nil {
-		return domain.TextCheckRenderFailed(raw, err.Error())
+		return t.TextCheckRenderFailed(raw, err.Error())
 	}
-	return domain.TextCheckRendered(raw, page)
+	return t.TextCheckRendered(raw, page)
 }
 
 // accessCheck adds the crawler's fetch to the page-access check when one ran.

@@ -97,7 +97,7 @@ crawl-ready --sitemap https://your.site/sitemap.xml --limit 20 --html site.html<
 <section class="section">
   <div class="head">
     <h2>How do I fail a build on it?</h2>
-    <p>The Action writes the JSON, HTML and Markdown reports, uses the Markdown report with every check's evidence as the job summary, and exposes the score as an output. It downloads the prebuilt binary for the runner and checks its checksum, so it needs no Go toolchain.</p>
+    <p>The Action writes the JSON, HTML and Markdown reports, uses the Markdown report with every check's evidence as the job summary, and exposes the score as an output. It downloads the prebuilt binary for the runner and checks its checksum, so it needs no Go toolchain. A <code>crawl-ready.json</code> file, passed as <code>config</code> or <code>--config</code>, changes the weights, the word thresholds and which checks run; <a href="https://github.com/issamYahiaoui/ai-crawl-readiness#your-own-weights-and-thresholds">its keys are in the README</a>.</p>
   </div>
   <figure class="block">
     <figcaption>.github/workflows/crawl-ready.yml</figcaption>

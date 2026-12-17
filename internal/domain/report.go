@@ -13,6 +13,7 @@ type Report struct {
 	FinalURL      string    `json:"final_url"`
 	Score         int       `json:"score"`
 	Checks        []Result  `json:"checks"`
+	Disabled      []CheckID `json:"disabled_checks,omitempty"` // left out by a config file
 	StartedAt     time.Time `json:"started_at"`
 	DurationMS    int64     `json:"duration_ms"`
 }

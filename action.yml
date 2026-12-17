@@ -29,6 +29,10 @@ inputs:
     description: Also fetch the page with this crawler's user agent, such as GPTBot, and warn when it is answered differently.
     required: false
     default: ""
+  config:
+    description: Path of a crawl-ready.json file that changes weights, thresholds and which checks run.
+    required: false
+    default: ""
   report-dir:
     description: Directory for report.json, report.html and report.md.
     required: false
@@ -79,6 +83,7 @@ runs:
         ALLOW_PRIVATE: ${{ inputs.allow-private }}
         RENDER: ${{ inputs.render }}
         AS: ${{ inputs.as }}
+        CONFIG: ${{ inputs.config }}
         REPORT_DIR: ${{ inputs.report-dir }}
         CRAWL_READY: ${{ steps.install.outputs.path }}
       run: |
@@ -87,6 +92,7 @@ runs:
         if [ "$ALLOW_PRIVATE" = "true" ]; then args+=(--allow-private); fi
         if [ "$RENDER" = "true" ]; then args+=(--render); fi
         if [ -n "$AS" ]; then args+=(--as "$AS"); fi
+        if [ -n "$CONFIG" ]; then args+=(--config "$CONFIG"); fi
         set +e
         "$CRAWL_READY" "${args[@]}" "$URL"
         code=$?

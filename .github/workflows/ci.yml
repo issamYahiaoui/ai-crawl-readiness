@@ -195,3 +195,19 @@ jobs:
           test "${{ steps.as-crawler.outputs.score }}" = 95
           jq -e '.checks[] | select(.id == "page-access") | .status == "warn"' as-report/report.json
           jq -e '.checks[] | select(.id == "page-access") | .evidence | any(contains("HTTP 403 instead of 200"))' as-report/report.json
+      - id: configured
+        uses: ./
+        with:
+          url: http://127.0.0.1:8080/
+          min-score: 90
+          allow-private: true
+          config: testdata/config/docs-site.json
+          report-dir: configured-report
+          release-url: file://${{ github.workspace }}/release
+      - name: The config file reweights the checks and leaves one out
+        run: |
+          test "${{ steps.configured.outputs.score }}" = 100
+          jq -e '.disabled_checks == ["visible-dates"]' configured-report/report.json
+          jq -e 'all(.checks[]; .id != "visible-dates")' configured-report/report.json
+          jq -e '[.checks[].weight] | add == 100' configured-report/report.json
+          jq -e '.checks[] | select(.id == "text-without-js") | .weight == 30' configured-report/report.json

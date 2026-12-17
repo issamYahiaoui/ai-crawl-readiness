@@ -149,3 +149,30 @@ func TestSiteHTML(t *testing.T) {
 		t.Error("the report must not load anything from outside the file")
 	}
 }
+
+func TestEveryFormatNamesTheDisabledChecks(t *testing.T) {
+	r := sample()
+	r.Disabled = []domain.CheckID{domain.CheckLLMsTxt, domain.CheckVisibleDates}
+	for name, render := range map[string]func(*bytes.Buffer) error{
+		"text":     func(b *bytes.Buffer) error { return Text(b, r, false) },
+		"markdown": func(b *bytes.Buffer) error { return Markdown(b, r) },
+		"html":     func(b *bytes.Buffer) error { return HTML(b, r) },
+		"json":     func(b *bytes.Buffer) error { return JSON(b, r) },
+	} {
+		var buf bytes.Buffer
+		if err := render(&buf); err != nil {
+			t.Fatal(err)
+		}
+		out := buf.String()
+		if !strings.Contains(out, "llms-txt") || !strings.Contains(out, "visible-dates") {
+			t.Errorf("%s report does not name the disabled checks:\n%s", name, out)
+		}
+	}
+	var plain bytes.Buffer
+	if err := Text(&plain, sample(), false); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(plain.String(), "Not run") {
+		t.Error("a report without a config mentions disabled checks")
+	}
+}
