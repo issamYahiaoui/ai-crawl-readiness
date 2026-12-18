@@ -83,7 +83,7 @@ func headingWords(text string) []string {
 	text = strings.ReplaceAll(strings.ToLower(text), "’", "'")
 	var words []string
 	for _, w := range strings.Fields(text) {
-		w = strings.TrimFunc(w, func(r rune) bool { return unicode.IsPunct(r) })
+		w = strings.TrimFunc(w, unicode.IsPunct)
 		if w != "" {
 			words = append(words, w)
 		}

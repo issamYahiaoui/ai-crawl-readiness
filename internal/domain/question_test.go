@@ -3,9 +3,12 @@ package domain
 import "testing"
 
 func TestQuestionLanguage(t *testing.T) {
+	if got := QuestionLanguage(" de-AT "); got != German {
+		t.Errorf("surrounding spaces: %s", got)
+	}
 	for in, want := range map[string]Language{
 		"": English, "en-GB": English, "FR": French, "fr-CA": French, "es_MX": Spanish,
-		" de-AT ": German, "ar": Arabic, "ar-EG": Arabic, "ja": English, "french": English,
+		"de-AT": German, "ar": Arabic, "ar-EG": Arabic, "ja": English, "french": English,
 	} {
 		if got := QuestionLanguage(in); got != want {
 			t.Errorf("QuestionLanguage(%q) = %s, want %s", in, got, want)
