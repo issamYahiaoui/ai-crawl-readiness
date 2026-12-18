@@ -74,12 +74,12 @@ A full audit of the fixture site (page, `robots.txt`, `llms.txt`, `llms-full.txt
 <!-- STATS:START -->
 | Metric | Value | How it was measured |
 |---|---|---|
-| Source | 3800 lines of Go in 35 files, plus a 138-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
+| Source | 3881 lines of Go in 36 files, plus a 138-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
 | Playground web code | 508 lines of TypeScript and JavaScript, plus 289 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
-| Tests | 2858 lines of Go in 30 files | `scc` code lines of `_test.go` files and `internal/testsite` |
-| Test count | 211 | passing tests and subtests in `go test -json ./...` |
-| Coverage | 93.2% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 4.6 s | `go test -count=1 ./...`, on the machine below |
+| Tests | 2916 lines of Go in 31 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Test count | 215 | passing tests and subtests in `go test -json ./...` |
+| Coverage | 93.3% of statements | `go test -coverpkg=./internal/...` |
+| Test suite wall time | 6.2 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 10.5 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
 | Time per site, overhead (no added latency) | p50 1.18 ms, p95 4.04 ms | 50 runs after 5 warm-up, 7 requests per audit, fixture site on loopback |
@@ -105,6 +105,8 @@ Regenerate with `make bench` (timings) and `make stats` (everything else). CI fa
 | `llms.txt` | 5 | H1 title and links, and the first 10 links resolve | HTML soft 404, no title, no links, a link that does not resolve, or only `llms-full.txt` | missing |
 | Question-style headings | 5 | at least one | headings, no questions | no headings |
 | Visible dates | 5 | a date in the visible text or a `<time>` | date only in metadata | none |
+
+A heading is a question when it ends with `?` or `؟`, opens with `¿`, or starts with a question word in the page's language. The language comes from `<html lang>` (its primary subtag, so `fr-CA` is French): English, French, Spanish, German and Arabic have word lists in [`internal/domain/question.go`](internal/domain/question.go); any other or missing language uses the English list.
 
 Answer engines: OAI-SearchBot, ChatGPT-User, Claude-SearchBot, Claude-User, PerplexityBot, Perplexity-User, Googlebot (AI Overviews), Bingbot (Copilot), DuckAssistBot, MistralAI-User, meta-externalfetcher. Training crawlers: GPTBot, ClaudeBot, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent, Amazonbot. `--as` accepts every one of them except Google-Extended and Applebot-Extended, which are `robots.txt` tokens only and never fetch pages; the user agent sent is the one each operator publishes, shown in the evidence. `robots.txt` is evaluated per RFC 9309: the crawler's own group if there is one, otherwise `*`; longest match wins, `Allow` wins a tie; `*` and `$` are supported.
 
@@ -184,7 +186,7 @@ With several URLs, or `--sitemap`, each page runs the same audit, `--concurrency
 - To crawl a whole site. It reads up to 500 pages from a sitemap or the URLs you list, and does not discover pages by following links.
 - For pages whose text is loaded from an API after the page loads, without `--render`. The heuristic cannot tell that text apart from no text, and will (correctly for most AI crawlers) score it low, but only `--render` measures what is missing.
 - As proof that a crawler respects your `robots.txt`. It checks what your rules say, not what crawlers do; your server logs answer that.
-- For non-English pages, the question-heading check only knows English question words.
+- For pages in languages other than English, French, Spanish, German and Arabic, the question-heading check only recognises a heading by its question mark.
 
 > [!NOTE]
 > The crawler list changes as vendors add and rename bots. It is data, in [`internal/domain/crawlers.json`](internal/domain/crawlers.json): token, operator, purpose, user agent and documentation link for each, compiled into the binary. A weekly workflow lists the names in [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt) that it lacks; a pull request is the update mechanism. See [ADR 0011](docs/adr/0011-crawler-list-as-data.md).
