@@ -81,6 +81,8 @@ func TestFixtureSites(t *testing.T) {
 			domain.CheckJSONLD: W, domain.CheckLLMsTxt: W, domain.CheckQuestionHeadings: W, domain.CheckVisibleDates: W,
 		}},
 		"noindex": {0, map[domain.CheckID]domain.Status{domain.CheckPageAccess: F}},
+		// Its question heading has no question mark: only the Arabic word table finds it.
+		"arabic": {0, map[domain.CheckID]domain.Status{domain.CheckPageAccess: P, domain.CheckQuestionHeadings: P}},
 	}
 	for site, c := range cases {
 		t.Run(site, func(t *testing.T) {

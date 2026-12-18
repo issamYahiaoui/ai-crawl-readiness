@@ -129,37 +129,24 @@ func jsonLDTypes(v any) []string {
 	return out
 }
 
-var questionWords = map[string]bool{
-	"what": true, "how": true, "why": true, "when": true, "where": true, "who": true, "which": true,
-	"can": true, "does": true, "do": true, "is": true, "are": true, "should": true, "will": true,
-}
-
-// IsQuestion reports whether a heading reads as a question (English only).
-func IsQuestion(text string) bool {
-	text = strings.TrimSpace(text)
-	if strings.HasSuffix(text, "?") {
-		return true
-	}
-	first, _, _ := strings.Cut(strings.ToLower(text), " ")
-	return questionWords[strings.Trim(first, ",.:;")]
-}
-
 // HeadingsCheck grades whether headings are phrased as the questions people ask.
 func HeadingsCheck(page Page) Result {
 	if len(page.Headings) == 0 {
 		return newResult(CheckQuestionHeadings, StatusFail, "the page has no headings")
 	}
+	lang := QuestionLanguage(page.Lang)
 	var questions []string
 	for _, h := range page.Headings {
-		if IsQuestion(h.Text) {
+		if IsQuestion(lang, h.Text) {
 			questions = append(questions, fmt.Sprintf("h%d: %s", h.Level, h.Text))
 		}
 	}
 	if len(questions) == 0 {
-		return newResult(CheckQuestionHeadings, StatusWarn, fmt.Sprintf("%d headings, none phrased as a question", len(page.Headings)),
+		return newResult(CheckQuestionHeadings, StatusWarn, fmt.Sprintf("%d headings, none phrased as a question%s", len(page.Headings), langNote(lang)),
 			fmt.Sprintf("h%d: %s", page.Headings[0].Level, page.Headings[0].Text))
 	}
-	return newResult(CheckQuestionHeadings, StatusPass, fmt.Sprintf("%d of %d headings are questions", len(questions), len(page.Headings)), firstN(questions, 5)...)
+	summary := fmt.Sprintf("%d of %d headings are questions%s", len(questions), len(page.Headings), langNote(lang))
+	return newResult(CheckQuestionHeadings, StatusPass, summary, firstN(questions, 5)...)
 }
 
 var visibleDate = regexp.MustCompile(`(?i)\b(?:(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])` +
