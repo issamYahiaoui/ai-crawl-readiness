@@ -21,6 +21,7 @@ type Page struct {
 	EmptyRoots  []string // ids of empty single-page-app mount points
 	BaseHref    string   // href of <base> in <head>, if any
 	Links       []Link   // canonical and alternate <link> elements in <head>
+	Lang        string   // lang attribute of <html>, as written
 
 	rendered bool // parsed from a rendered DOM: <noscript> is not shown
 }
@@ -84,6 +85,8 @@ func (p *Page) walk(n *html.Node, text *strings.Builder) {
 // element records what n contributes and reports whether its subtree is not visible text.
 func (p *Page) element(n *html.Node) (skip bool) {
 	switch n.DataAtom {
+	case atom.Html:
+		p.Lang = strings.TrimSpace(attr(n, "lang"))
 	case atom.Script:
 		body := rawText(n)
 		if strings.EqualFold(strings.TrimSpace(attr(n, "type")), "application/ld+json") {

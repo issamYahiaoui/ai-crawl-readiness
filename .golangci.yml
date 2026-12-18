@@ -11,6 +11,10 @@ linters:
     - revive
     - unconvert
     - unparam
+  settings:
+    misspell:
+      # Spanish question words such as "cuánto" read as "cu" + "nto".
+      ignore-rules: [nto]
   exclusions:
     presets:
       - std-error-handling

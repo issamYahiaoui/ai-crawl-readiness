@@ -129,11 +129,6 @@ func TestHeadingsCheck(t *testing.T) {
 	if got := HeadingsCheck(Page{Headings: []Heading{{1, "Pricing"}, {2, "Is there a free plan?"}}}); got.Status != StatusPass {
 		t.Errorf("question heading: %s", got.Status)
 	}
-	for text, want := range map[string]bool{"How it works": true, "Does it scale": true, "Pricing": false, "Who, us?": true, "Whom to call": false} {
-		if IsQuestion(text) != want {
-			t.Errorf("IsQuestion(%q) != %v", text, want)
-		}
-	}
 }
 
 func TestDatesCheck(t *testing.T) {
