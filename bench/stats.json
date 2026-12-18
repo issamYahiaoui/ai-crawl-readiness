@@ -5,7 +5,7 @@
     "template_lines": 138,
     "web_lines": 508,
     "web_test_lines": 289,
-    "test_lines": 2916,
+    "test_lines": 2919,
     "test_files": 31,
     "tests": 215,
     "statement_coverage_percent": 93.3,
@@ -13,6 +13,6 @@
       "golang.org/x/net"
     ]
   },
-  "test_wall_seconds": 6.2,
-  "commit": "55025ec"
+  "test_wall_seconds": 4,
+  "commit": "8004042"
 }

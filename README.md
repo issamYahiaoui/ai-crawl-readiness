@@ -76,10 +76,10 @@ A full audit of the fixture site (page, `robots.txt`, `llms.txt`, `llms-full.txt
 |---|---|---|
 | Source | 3881 lines of Go in 36 files, plus a 138-line HTML report template | `scc` code lines in `cmd/` and `internal/`, tests excluded |
 | Playground web code | 508 lines of TypeScript and JavaScript, plus 289 lines of tests | `scc` code lines in `site/worker` (the fetch endpoint) and `site/playground.js` |
-| Tests | 2916 lines of Go in 31 files | `scc` code lines of `_test.go` files and `internal/testsite` |
+| Tests | 2919 lines of Go in 31 files | `scc` code lines of `_test.go` files and `internal/testsite` |
 | Test count | 215 | passing tests and subtests in `go test -json ./...` |
 | Coverage | 93.3% of statements | `go test -coverpkg=./internal/...` |
-| Test suite wall time | 6.2 s | `go test -count=1 ./...`, on the machine below |
+| Test suite wall time | 4.0 s | `go test -count=1 ./...`, on the machine below |
 | Runtime dependencies | 1 (`golang.org/x/net`) | modules linked into the binary, from `go list -deps` |
 | Binary size | 10.5 MB | `CGO_ENABLED=0 go build -trimpath -ldflags "-s -w"`, linux/amd64 |
 | Time per site, overhead (no added latency) | p50 1.18 ms, p95 4.04 ms | 50 runs after 5 warm-up, 7 requests per audit, fixture site on loopback |
