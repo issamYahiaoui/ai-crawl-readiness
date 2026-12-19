@@ -1,5 +1,15 @@
 # Changelog
 
+# [0.13.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.12.0...v0.13.0) (2026-12-19)
+
+### Bug Fixes
+
+* **lint:** accept Spanish question words and tidy the question code ([8004042](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/80040429ea4b6915d5ea448254881a071ac02ee1))
+
+### Features
+
+* detect question headings in French, Spanish, German and Arabic ([3a065e7](https://github.com/issamYahiaoui/ai-crawl-readiness/commit/3a065e7a7a41dbdb75813a8960a6c4020271d6c9))
+
 # [0.12.0](https://github.com/issamYahiaoui/ai-crawl-readiness/compare/v0.11.0...v0.12.0) (2026-12-17)
 
 ### Features
